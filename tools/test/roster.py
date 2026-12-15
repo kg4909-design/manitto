@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg = br.new_context(viewport={'width': 1024, 'height': 900}).new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(f'http://127.0.0.1:{PORT}/index.html'); pg.wait_for_selector('#bwj-intro', state='detached', timeout=8000)
-    pg.click('[data-act=openCreate]'); pg.fill('#cName', '시험반'); pg.fill('#cPin', '4321'); pg.locator('input[name=cLogin][value=given]').check()
+    pg.click('[data-act=openCreate]'); pg.fill('#cName', '시험반'); pg.fill('#cPin', '4321'); pg.locator('input[name=cLogin][value=given]').check(); pg.locator('#cAskName').uncheck()
     if pg.locator('input[name=cStore][value=local]').count(): pg.locator('input[name=cStore][value=local]').check()
     pg.click('[data-act=createClass]'); pg.wait_for_selector('#modal.on'); pg.click('#modal button.btn.pri')
     pg.click('[data-act=tab][data-t=roster]'); pg.wait_for_selector('#rosterTx')

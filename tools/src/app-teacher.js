@@ -225,6 +225,7 @@ function tSettings() {
     <label class="chk"><input type="radio" name="sLogin" value="device" ${loginModeOf(D.cls) === 'device' ? 'checked' : ''}> <span><b>번호만</b> · 먼저 들어온 기기가 그 번호를 차지해요 (추천)</span></label>
     <label class="chk"><input type="radio" name="sLogin" value="own" ${loginModeOf(D.cls) === 'own' ? 'checked' : ''}> <span><b>학생이 직접 만들기</b> · 처음 들어올 때 비밀번호 4자리를 스스로 만들어요</span></label>
     <label class="chk"><input type="radio" name="sLogin" value="given" ${loginModeOf(D.cls) === 'given' ? 'checked' : ''}> <span><b>선생님이 정해 주기</b> · 자동으로 만든 비밀번호를 카드로 나눠 줘요</span></label>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" id="sAskName" ${st.askName ? 'checked' : ''}> <span><b>번호와 함께 이름도 입력</b> · 번호를 잘못 누르는 실수를 막아요</span></label>
     <div class="sub">누르면 바로 저장돼요. 명단 표의 「기기 풀기」·「초기화」 버튼으로 한 명씩 풀 수 있어요. 학생이 비밀번호를 만들 때는 「다른 곳에서 쓰는 번호는 쓰지 마세요」라고 알려 주세요. 선생님은 명단 표에서 학생 비밀번호를 볼 수 있어요.</div>
     ${loginModeOf(D.cls) === 'device' ? '<button class="btn" style="margin-top:8px" data-act="resetAllLogin">📱 모든 기기 풀기</button>' : loginModeOf(D.cls) === 'own' ? '<button class="btn" style="margin-top:8px" data-act="resetAllLogin">🔄 모든 학생 비밀번호 초기화</button>' : ''}</div>
   <div class="card"><h2>🔒 열 때 PIN 묻기</h2>

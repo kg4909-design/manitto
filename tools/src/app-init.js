@@ -38,7 +38,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'lkPin') { const b = $('[data-act=lockOpen]'); if (b) lockOpen(b.dataset.id); }
-  if (e.target.id === 'jPin') doStudentLogin();
+  if (e.target.id === 'jPin' || e.target.id === 'jName') doStudentLogin();
   else if (e.target.id === 'tPin') doTeacherLogin();
 });
 document.addEventListener('change', e => {
@@ -48,6 +48,9 @@ document.addEventListener('change', e => {
   if (t.classList && t.classList.contains('selchk')) { U.sel = U.sel || {}; if (t.checked) U.sel[t.dataset.id] = true; else delete U.sel[t.dataset.id]; render(true); }
   if (/^f(Check|Obs|Know|Guide)$/.test(t.id) && SES && SES.role === 'teacher' && D) {
     store.setClass(SES.classId, { settings: { ...D.cls.settings, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } }).then(() => toast('저장했어요.', 'good'));
+  }
+  if (t.id === 'sAskName' && SES && SES.role === 'teacher' && D) {
+    store.setClass(SES.classId, { settings: { ...D.cls.settings, askName: t.checked } }).then(() => toast('저장했어요.', 'good'));
   }
   if (t.name === 'sLogin' && SES && SES.role === 'teacher' && D) {
     const m = t.value, patch = D.students.filter(s => !s.isTeacher && !s.pin).map(s => ({ id: s.id, pin: MN.randPin() }));
