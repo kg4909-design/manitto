@@ -275,10 +275,14 @@
   /* ---------- 명단 붙여넣기 파싱 ---------- */
   L.randPin = function (rnd) { rnd = rnd || Math.random; return String(Math.floor(rnd() * 10000)).padStart(4, '0'); };
 
-  L.parseRoster = function (text, startNo) {
-    var lines = String(text || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
-    var students = [], errors = [], used = new Set();
-    var next = startNo || 1;
+  var GENDER_RE = /^(남|여|남자|여자|남학생|여학생|M|F|male|female)$/i;
+  var HEADER_RE = /^(번호|이름|성명|성별|순번|연번|학생명|학생|No\.?|NO\.?|no\.?)$/;
+  var toGender = function (t) { return /^(남|M|male)/i.test(t) ? '남' : '여'; };
+
+  /* 한 줄에 한 명 (엑셀 복사·직접 입력): 「번호 이름 성별 PIN」 */
+  function parseLines(lines, startNo) {
+    var students = [], errors = [], used = new Set(), next = startNo || 1;
+    if (lines.length && lines[0].split(/\t|,|\s+/).filter(Boolean).every(function (x) { return HEADER_RE.test(x); })) lines = lines.slice(1);   // 「번호 이름 성별」 머리글 줄
     lines.forEach(function (line, idx) {
       var tk = line.split(/\t|,|\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
       if (!tk.length) return;
@@ -287,7 +291,7 @@
       if (/^\d{1,3}$/.test(rest[0]) && rest.length > 1) { number = +rest.shift(); }
       for (var i = 0; i < rest.length; i++) {
         var t = rest[i];
-        if (/^(남|여|남자|여자|남학생|여학생|M|F|male|female)$/i.test(t)) { gender = /^(남|M|male)/i.test(t) ? '남' : '여'; }
+        if (GENDER_RE.test(t)) { gender = toGender(t); }
         else if (/^\d{4}$/.test(t) && name) { pin = t; }
         else if (!name) name = t;
       }
@@ -298,6 +302,46 @@
       students.push({ number: number, name: name, gender: gender, pin: pin });
     });
     return { students: students, errors: errors };
+  }
+
+  /* 표를 긁어 붙이면 칸마다 줄이 바뀌어 「구름 ↵ 남 ↵ 구지후 ↵ 남…」 또는 「1 ↵ 구름 ↵ 남 …」 처럼 와요.
+     줄 단위가 아니라 낱말을 차례로 읽으며 학생을 만든다. (번호 → 새 학생 시작, 이름 → 새 학생 시작 또는 번호 뒤 이름, 성별 → 현재 학생) */
+  function parseStream(lines, startNo) {
+    var tokens = [];
+    lines.forEach(function (line) { line.split(/\t|,|\s+/).forEach(function (x) { x = x.trim(); if (x) tokens.push(x); }); });
+    while (tokens.length && HEADER_RE.test(tokens[0])) tokens.shift();   // 맨 앞 표 머리글(번호·이름·성별) 건너뛰기
+    var students = [], errors = [], used = new Set(), next = startNo || 1, cur = null;
+    function finish() {
+      if (!cur) return;
+      if (cur.name == null) { errors.push('번호 ' + cur.number + ' 다음에 이름이 없어요.'); cur = null; return; }
+      if (cur.number == null) { while (used.has(next)) next++; cur.number = next; }
+      if (used.has(cur.number)) errors.push('번호 ' + cur.number + '이(가) 중복이에요 → ' + cur.name);
+      else { used.add(cur.number); students.push({ number: cur.number, name: cur.name, gender: cur.gender || '', pin: cur.pin || '' }); }
+      cur = null;
+    }
+    tokens.forEach(function (t) {
+      if (GENDER_RE.test(t)) {
+        if (cur && !cur.gender) cur.gender = toGender(t);
+        else errors.push('성별 「' + t + '」이(가) 누구 것인지 알 수 없어요. (앞 학생 ' + (students.length ? students[students.length - 1].name : '없음') + ')');
+      } else if (/^\d{1,3}$/.test(t)) {
+        finish(); cur = { number: +t, name: null, gender: '', pin: '' };
+      } else if (/^\d{4}$/.test(t) && cur && cur.name != null) {
+        cur.pin = t;
+      } else if (cur && cur.name == null) {
+        cur.name = t;
+      } else { finish(); cur = { number: null, name: t, gender: '', pin: '' }; }
+    });
+    finish();
+    return { students: students, errors: errors };
+  }
+
+  /* 입력이 「성별만 있는 줄」이나 「번호만 있는 줄」을 포함하면 표를 세로로 긁어 붙인 것으로 본다. */
+  L.parseRoster = function (text, startNo) {
+    var lines = String(text || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var vertical = lines.some(function (l) { return GENDER_RE.test(l) || /^\d{1,3}$/.test(l); });
+    var r = vertical ? parseStream(lines, startNo) : parseLines(lines, startNo);
+    r.format = vertical ? 'vertical' : 'lines';
+    return r;
   };
 
   /* ---------- 금칙어 / 글 검사 ---------- */

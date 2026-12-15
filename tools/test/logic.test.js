@@ -99,6 +99,36 @@ t('1 person', !L.makeMatching(mk(1), [], { method: 'circle' }).ok);
   t('parse auto no', r.students[2].number === 3);
   t('parse dup err', r.errors.length === 1);
 }
+// 8-2) 표를 긁어 붙인 세로 형식 (가상 이름 28명)
+{
+  const NM = ['가나', '나다', '다라', '라마', '마바', '바사', '사아', '아자', '자차', '차카', '카타', '타파', '파하', '하가', '거너', '너더', '더러', '러머', '머버', '버서', '서어', '어저', '저처', '처커', '커터', '터퍼', '퍼허', '허고'];
+  const GD = NM.map((_, i) => (i % 3 === 0 ? '여' : '남'));
+  const vA = NM.map((n, i) => n + '\n' + GD[i]).join('\n') + '\n';
+  const vB = NM.map((n, i) => (i + 1) + '\n' + n + '\n' + GD[i]).join('\n');
+  const rA = L.parseRoster(vA, 1), rB = L.parseRoster(vB, 1);
+  t('세로(이름·성별) 28명', rA.students.length === 28 && rA.errors.length === 0 && rA.format === 'vertical');
+  t('세로(이름·성별) 번호 자동 1..28', rA.students.every((s, i) => s.number === i + 1));
+  t('세로(이름·성별) 이름·성별 정확', rA.students.every((s, i) => s.name === NM[i] && s.gender === GD[i]));
+  t('세로(번호·이름·성별) 28명', rB.students.length === 28 && rB.errors.length === 0);
+  t('세로(번호·이름·성별) 정확', rB.students.every((s, i) => s.number === i + 1 && s.name === NM[i] && s.gender === GD[i]));
+  const rH = L.parseRoster('번호\n이름\n성별\n' + vB, 1);
+  t('세로 머리글 건너뜀', rH.students.length === 28 && rH.students[0].name === NM[0]);
+  const rH2 = L.parseRoster('번호 이름 성별\n1 가 남\n2 나 여', 1);
+  t('한 줄 머리글 건너뜀', rH2.students.length === 2 && rH2.students[0].name === '가');
+  const rS = L.parseRoster('가나\n남\n나다\n다라\n여\n', 5);
+  t('성별 빠진 학생도 순서 유지', rS.students.length === 3 && rS.students[1].gender === '' && rS.students[2].gender === '여' && rS.students[0].number === 5 && rS.students[2].number === 7);
+  const rE = L.parseRoster('남\n가나\n여', 1);
+  t('앞에 떠도는 성별은 오류로 알림', rE.errors.length === 1 && rE.students.length === 1 && rE.students[0].gender === '여');
+  const rD = L.parseRoster('1\n가나\n남\n1\n나다\n여', 1);
+  t('세로 번호 중복 오류', rD.students.length === 1 && rD.errors.length === 1);
+  const rP = L.parseRoster('1\n가나\n남\n4821\n2\n나다\n여', 1);
+  t('세로 PIN 4자리 인식', rP.students[0].pin === '4821' && rP.students[1].pin === '');
+  const rX = L.parseRoster('1\t가나\t남\n2\t나다\t여', 1);
+  t('탭 줄 형식은 그대로', rX.format === 'lines' && rX.students.length === 2);
+  const rN = L.parseRoster('가나\n나다\n다라', 1);
+  t('이름만 줄바꿈 목록', rN.students.length === 3 && rN.students[2].number === 3);
+  t('빈 입력', L.parseRoster('', 1).students.length === 0 && L.parseRoster('  \n \n', 1).errors.length === 0);
+}
 // 9) 금칙어
 t('badword', L.badWord('너 정말 바. 보', ['바보']) === '바보');
 t('clean', L.badWord('항상 고마워', L.DEFAULT_WORDS) === null);

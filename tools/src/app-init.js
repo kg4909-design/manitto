@@ -36,6 +36,8 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'mm') U.mm = t.value;
   if (t.id === 'mSplit') U.mSplit = t.checked;
+  if (t.classList && t.classList.contains('selchk')) { U.sel = U.sel || {}; if (t.checked) U.sel[t.dataset.id] = true; else delete U.sel[t.dataset.id]; render(true); }
+  if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.forEach(x => { U.sel[x.id] = true; }); render(true); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'jCode') U.joinCode = e.target.value.toUpperCase();

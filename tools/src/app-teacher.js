@@ -46,7 +46,8 @@ function tDash() {
 /* ---------- 명단 · 매칭 ---------- */
 function tRoster() {
   const sts = D.students;
-  const rows = sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
+  const selN = sts.filter(s => U.sel && U.sel[s.id]).length;
+  const rows = sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
     <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button><button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
   const act = activeList();
   const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.number}번 ${esc(s.name)}</option>`).join('');
@@ -54,11 +55,13 @@ function tRoster() {
   const issues = U.showCheck ? MN.validate(D.students, D.blacklists) : null;
   const noTarget = act.filter(s => !s.targetStudentId);
   return `<div class="card"><h2>1️⃣ 학생 명단</h2>
-    <div class="sub">엑셀에서 복사해 붙여 넣거나 한 줄에 한 명씩 적어요. 형식: <b>번호 이름 성별(선택) PIN(선택)</b> · PIN을 안 적으면 자동으로 만들어 줘요.</div>
+    <div class="sub">학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
     <textarea id="rosterTx" class="inp" data-keep placeholder="1	가온	남&#10;2	나래	여&#10;3 다솜 여 4821"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addRoster">명단에 추가</button>${sts.length && !isLite() ? '<button class="btn" data-act="printPins">🖨 비밀번호 카드 인쇄</button>' : ''}</div>
     ${U.rosterErr ? `<div class="err">${U.rosterErr}</div>` : ''}
-    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>성별</th><th>PIN</th><th>대상</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="sub" style="margin-top:6px">「빠짐」은 장기 결석·전출 학생을 매칭에서 빼요. (앞사람이 그 학생의 대상을 이어받아요)</div>` : ''}</div>
+    ${sts.length ? `<div class="row" style="margin-top:10px"><span class="sub grow">${sts.length}명 · 남 ${sts.filter(x => x.gender === '남').length} · 여 ${sts.filter(x => x.gender === '여').length}${sts.some(x => !x.gender) ? ' · 성별 미입력 ' + sts.filter(x => !x.gender).length : ''}</span>
+      <button class="btn sm danger" data-act="delSelected" ${selN ? '' : 'disabled'}>선택한 ${selN}명 삭제</button><button class="btn sm danger" data-act="delAllStudents">명단 전체 삭제</button></div>
+    <div class="scroll" style="margin-top:6px"><table class="tbl"><thead><tr><th><input type="checkbox" id="selAll" ${selN && selN === sts.length ? 'checked' : ''} aria-label="전체 선택"></th><th>번호</th><th>이름</th><th>성별</th><th>PIN</th><th>대상</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="sub" style="margin-top:6px">「빠짐」은 장기 결석·전출 학생을 매칭에서 빼요. (앞사람이 그 학생의 대상을 이어받아요)</div>` : ''}</div>
   <div class="card"><h2>2️⃣ 블랙리스트 (이 조합은 뽑지 않음)</h2>
     <div class="sub">최근 갈등이 있거나 단짝이라 제외하고 싶은 조합이에요. 「A가 B를 뽑지 않음」이에요.</div>
     ${act.length >= 2 ? `<div class="row" style="margin-top:6px"><select id="blA" class="inp grow" data-keep>${opt(act)}</select><span>가</span><select id="blB" class="inp grow" data-keep>${opt(act, act[1] && act[1].id)}</select><span>를</span></div>
@@ -96,7 +99,10 @@ async function addRoster() {
   if (!add.length) { if (!errs.length) toast('추가할 학생이 없어요. 내용을 입력해 주세요.', 'bad'); render(true); return; }
   await store.putStudents(SES.classId, add);
   $('#rosterTx').value = '';
-  let msg = add.length + '명을 추가했어요.';
+  const gm = add.filter(x => x.gender === '남').length, gf = add.filter(x => x.gender === '여').length, gn = add.length - gm - gf;
+  let msg = add.length + '명을 추가했어요. (남 ' + gm + ' · 여 ' + gf + (gn ? ' · 성별 없음 ' + gn : '') + ')';
+  if (gn && r.format === 'vertical') errs.push('성별을 못 찾은 학생이 ' + gn + '명 있어요. 붙여 넣은 내용이 맞는지 확인하고, 필요하면 ✏로 고쳐 주세요.');
+  if (errs.length) U.rosterErr = errs.map(esc).join('<br>');
   if (hasMatching()) {   // 이미 매칭이 있으면 전입생처럼 끼워 넣기
     let cur = D.students.concat(add), warns = [];
     for (const n of add) {
@@ -268,6 +274,34 @@ async function teacherAction(a, el) {
       if (s.isActive !== false && s.targetStudentId) { const r = MN.removeFromChain(D.students, D.blacklists, id); await store.patchStudents(cid, r.changes.filter(c => c.id !== id)); if (r.warnings.length) toast('⚠ ' + r.warnings.join(' '), 'bad'); }
       await Promise.all(D.blacklists.filter(b => b.fromStudentId === id || b.toStudentId === id).map(b => store.delBL(cid, b.id)));
       await store.delStudent(cid, id); toast('삭제했어요.', 'good'); break;
+    }
+    case 'delSelected': case 'delAllStudents': {
+      const all = el.dataset.act === 'delAllStudents';
+      const ids = all ? D.students.map(x => x.id) : D.students.filter(x => U.sel && U.sel[x.id]).map(x => x.id);
+      if (!ids.length) return toast('삭제할 학생을 먼저 체크해 주세요.', 'bad');
+      const names = D.students.filter(x => ids.includes(x.id)).map(x => esc(x.name));
+      const list = names.length > 8 ? names.slice(0, 8).join(', ') + ' 외 ' + (names.length - 8) + '명' : names.join(', ');
+      const late = D.cls.status !== 'setup' ? '<br>⚠ 이미 활동이 시작됐어요. 활동 기록은 남지만 삭제한 학생 이름은 「?」로 보여요.' : '';
+      if (!await askConfirm(all ? '명단을 전부 지울까요?' : ids.length + '명을 삭제할까요?', '<b>' + list + '</b>' + (all ? ' — 학생 ' + ids.length + '명과 블랙리스트·매칭이 모두 지워져요.' : '을(를) 명단에서 지워요.') + late + '<br>되돌릴 수 없어요. (잠깐 빠지는 거라면 「빠짐」을 쓰세요)', all ? '전부 삭제' : '삭제', true)) return;
+      const del = new Set(ids), warns = [];
+      if (!all && hasMatching()) {   // 지우는 학생을 한 명씩 체인에서 빼며 남은 학생의 대상을 이어 붙인다
+        let cur = D.students.map(x => ({ ...x })); const patch = {};
+        for (const id of ids) {
+          const me = cur.find(x => x.id === id);
+          if (me && me.isActive !== false && me.targetStudentId) {
+            const r = MN.removeFromChain(cur, D.blacklists, id);
+            warns.push(...r.warnings);
+            r.changes.forEach(c => { patch[c.id] = { id: c.id, targetStudentId: c.targetStudentId }; cur = cur.map(x => x.id === c.id ? { ...x, targetStudentId: c.targetStudentId } : x); });
+          }
+          cur = cur.filter(x => x.id !== id);
+        }
+        const up = Object.values(patch).filter(c => !del.has(c.id));
+        if (up.length) await store.patchStudents(cid, up);
+      }
+      await Promise.all(D.blacklists.filter(b => del.has(b.fromStudentId) || del.has(b.toStudentId)).map(b => store.delBL(cid, b.id)));
+      await Promise.all(ids.map(id => store.delStudent(cid, id)));
+      U.sel = {}; U.showCheck = false;
+      toast(ids.length + '명을 삭제했어요.' + (warns.length ? ' ⚠ ' + [...new Set(warns)].join(' ') : ''), warns.length ? 'bad' : 'good'); break;
     }
     case 'runMatching': await runMatching(); break;
     case 'addBL': {
