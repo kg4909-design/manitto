@@ -5,7 +5,14 @@
 
    ※ 이 값(apiKey 등)은 비밀번호가 아니라 "주소표" 같은 공개 값이에요. GitHub에 올려도 괜찮아요.
       진짜 보안은 firestore.rules(보안 규칙)가 맡아요. */
-window.MANITTO_FIREBASE = null;
+window.MANITTO_FIREBASE = {
+  apiKey: "AIzaSyAJmpYhFQPJEwNsrKULCs3KUy5gLFNz6Do",
+  authDomain: "manitto-ce33c.firebaseapp.com",
+  projectId: "manitto-ce33c",
+  storageBucket: "manitto-ce33c.firebasestorage.app",
+  messagingSenderId: "855744591126",
+  appId: "1:855744591126:web:113dc290967d714fb04c37"
+};
 /* 예시 (본인 값으로 바꿔서 위 줄 대신 쓰세요):
 window.MANITTO_FIREBASE = {
   apiKey: "AIza...",
