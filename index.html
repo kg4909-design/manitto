@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff7a3d">
+<meta name="theme-color" content="#2f4a8a">
 <title>우리 반 비밀 천사: 마니또</title>
 <link rel="icon" href="data:,">
+<link rel="preload" href="fonts/GyeonggiTitleM.woff" as="font" type="font/woff" crossorigin>
 <style>
-:root{--bg:#fff6e8;--card:#fff;--ink:#3a2e2a;--sub:#8a766a;--pri:#ff7a3d;--pri2:#ffb347;--teal:#2fa58f;--pink:#ff6f91;--blue:#4f7cff;--line:#f1dcc0;--g:#34c46b;--y:#f5b800;--r:#ee4b43;--sh:0 4px 14px rgba(120,70,20,.12)}
+@font-face{font-family:'GyeonggiTitle';src:url('fonts/GyeonggiTitleM.woff') format('woff');font-weight:100 900;font-style:normal;font-display:swap}
+:root{--bg:#f1f5fb;--card:#fff;--ink:#1d2a44;--sub:#6b7893;--pri:#2f4a8a;--pri2:#6f8fd8;--teal:#2a9d8f;--pink:#e8688a;--blue:#3b6fe0;--line:#d9e1ef;--g:#34c46b;--y:#f5b800;--r:#ee4b43;--sh:0 6px 22px rgba(30,50,100,.10)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:17px;line-height:1.5}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"GyeonggiTitle","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:17px;line-height:1.5}
 body{min-height:100vh}
 button{font-family:inherit;font-size:inherit;cursor:pointer}
 input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
@@ -18,13 +20,13 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 4px 10px}
 .top .logo{font-weight:900;font-size:21px;color:var(--pri)}
 .top .sp{flex:1}
-.pill{display:inline-block;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700;background:#ffe9d2;color:#b45a1c;white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700;background:#e4ebf9;color:#2f4a8a;white-space:nowrap}
 .pill.t{background:#d9f4ee;color:#1d7a68}.pill.b{background:#e0e8ff;color:#2f55c8}.pill.g{background:#e0f7e8;color:#1d8a47}.pill.r{background:#ffe0de;color:#b5302a}.pill.y{background:#fff1c2;color:#8a6a00}
 /* 버튼 */
 .btn{border:0;border-radius:14px;padding:12px 18px;min-height:48px;font-weight:800;background:#fff;color:var(--ink);border:2px solid var(--line);transition:transform .08s,box-shadow .15s;touch-action:manipulation}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;border-color:transparent;box-shadow:0 4px 0 #d9601f}
-.btn.pri:active{box-shadow:0 1px 0 #d9601f;transform:translateY(3px)}
+.btn.pri{background:linear-gradient(135deg,var(--pri),#4a6cc0);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(47,74,138,.30)}
+.btn.pri:active{box-shadow:0 2px 6px rgba(47,74,138,.30);transform:translateY(2px)}
 .btn.teal{background:var(--teal);color:#fff;border-color:transparent}
 .btn.blue{background:var(--blue);color:#fff;border-color:transparent}
 .btn.danger{background:#fff;color:var(--r);border-color:#f7b9b5}
@@ -36,7 +38,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 .col{display:flex;flex-direction:column;gap:8px}
 .grow{flex:1;min-width:0}
 /* 카드 */
-.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);margin:12px 0;border:2px solid #fff3e1}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);margin:12px 0;border:1px solid #e6ecf7}
 .card,.holdcard{overflow-x:clip}
 .card h2{margin:0 0 8px;font-size:20px}.card h3{margin:10px 0 6px;font-size:17px}
 .sub{color:var(--sub);font-size:14px}
@@ -51,7 +53,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 .tab .dot{position:absolute;top:-6px;right:-4px;background:var(--r);color:#fff;font-size:12px;border-radius:99px;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 5px}
 /* 폼 */
 label.f{display:block;font-weight:800;margin:10px 0 4px;font-size:15px}
-.inp,select.inp,textarea.inp{width:100%;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:#fffdf9;min-height:46px}
+.inp,select.inp,textarea.inp{width:100%;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:#fafcff;min-height:46px}
 textarea.inp{min-height:90px;resize:vertical}
 .inp:focus{outline:none;border-color:var(--pri)}
 .pinbox{letter-spacing:8px;text-align:center;font-weight:900;font-size:24px}
@@ -66,8 +68,8 @@ textarea.inp{min-height:90px;resize:vertical}
 .homegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 /* 표 */
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
-.tbl th{background:#fff0dc;text-align:left;padding:8px;font-size:14px;position:sticky;top:0}
-.tbl td{padding:8px;border-bottom:1px solid #f6e8d2;vertical-align:middle}
+.tbl th{background:#e8eef9;text-align:left;padding:8px;font-size:14px;position:sticky;top:0}
+.tbl td{padding:8px;border-bottom:1px solid #e6ebf4;vertical-align:middle}
 .tbl tr.off td{opacity:.45}
 .scroll{overflow-x:auto;max-height:520px}
 .sig{display:inline-block;width:22px;height:22px;border-radius:50%;vertical-align:middle;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
@@ -76,21 +78,21 @@ textarea.inp{min-height:90px;resize:vertical}
 .blur{filter:blur(6px);user-select:none}
 /* 통계 칸 */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
-.stat{background:#fff8ee;border-radius:14px;padding:10px;text-align:center}
+.stat{background:#f0f4fb;border-radius:14px;padding:10px;text-align:center}
 .stat b{display:block;font-size:26px}
 /* 홀드 카드 */
-.holdcard{background:linear-gradient(160deg,#fff,#ffe9d6);border-radius:26px;padding:22px 14px;text-align:center;box-shadow:var(--sh);border:3px dashed var(--pri2);user-select:none;-webkit-user-select:none}
+.holdcard{background:linear-gradient(160deg,#fff,#dde7fa);border-radius:26px;padding:22px 14px;text-align:center;box-shadow:var(--sh);border:3px dashed var(--pri2);user-select:none;-webkit-user-select:none}
 .holdcard .who{font-size:15px;color:var(--sub)}
 .holdname{font-size:44px;font-weight:900;min-height:70px;line-height:70px;letter-spacing:2px;margin:8px 0;word-break:keep-all}
-.holdname.fake{color:#d8c0a8;filter:blur(7px)}
+.holdname.fake{color:#b6c3dc;filter:blur(7px)}
 .holdname.shown{color:var(--pri);filter:none;animation:pop .35s}
 @keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
-.holdbtn{position:relative;overflow:hidden;border:0;border-radius:99px;width:100%;max-width:360px;min-height:68px;font-size:19px;font-weight:900;color:#fff;background:#c9a98a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.holdbtn{position:relative;overflow:hidden;border:0;border-radius:99px;width:100%;max-width:360px;min-height:68px;font-size:19px;font-weight:900;color:#fff;background:#97a6c6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .holdbtn .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);background:linear-gradient(90deg,var(--pri),var(--pri2));transition:none}
 .holdbtn span{position:relative}
 .holdbtn.shown{background:var(--teal)}
 /* 미션 */
-.mission-box{background:#fff9ef;border:3px solid var(--pri2);border-radius:20px;padding:16px;text-align:center;min-height:110px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;word-break:keep-all}
+.mission-box{background:#f4f7fd;border:3px solid var(--pri2);border-radius:20px;padding:16px;text-align:center;min-height:110px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;word-break:keep-all}
 .mission-box.spin{animation:flick .1s infinite;color:var(--sub)}
 @keyframes flick{50%{opacity:.5}}
 .today{background:linear-gradient(135deg,#e8f7f3,#fff);border:2px solid #b5e3d9;border-radius:16px;padding:12px;margin:8px 0}
@@ -108,36 +110,36 @@ textarea.inp{min-height:90px;resize:vertical}
 .vote.on{border-color:var(--pink);background:#fff0f3}
 /* 타임라인 */
 .tl{border-left:4px solid var(--pri2);margin:8px 0 8px 8px;padding-left:12px}
-.tl .it{margin:0 0 10px;background:#fff9ef;border-radius:12px;padding:8px 10px;font-size:15px}
+.tl .it{margin:0 0 10px;background:#f4f7fd;border-radius:12px;padding:8px 10px;font-size:15px}
 .tl .it small{display:block;color:var(--sub)}
 .note{background:#fffbe8;border:2px solid #f3e1a1;border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
 /* 모달 · 토스트 */
-#modal{position:fixed;inset:0;background:rgba(40,25,10,.55);z-index:2000;display:none;align-items:center;justify-content:center;padding:14px}
+#modal{position:fixed;inset:0;background:rgba(14,24,50,.55);z-index:2000;display:none;align-items:center;justify-content:center;padding:14px}
 #modal.on{display:flex}
 #modal .box{background:#fff;border-radius:22px;padding:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
 #modal.wide .box{max-width:900px}
 #modal h3{margin:0 0 8px}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:3000;display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(92vw,520px)}
-#toast div{background:#3a2e2a;color:#fff;padding:12px 16px;border-radius:14px;font-weight:700;animation:tin .25s;box-shadow:var(--sh)}
+#toast div{background:#1d2a44;color:#fff;padding:12px 16px;border-radius:14px;font-weight:700;animation:tin .25s;box-shadow:var(--sh)}
 #toast div.bad{background:var(--r)}#toast div.good{background:var(--teal)}
 @keyframes tin{from{opacity:0;transform:translateY(-10px)}}
 /* 추첨 연출 */
-.shuffle{position:fixed;inset:0;z-index:2500;background:linear-gradient(160deg,#ff7a3d,#ffb347);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+.shuffle{position:fixed;inset:0;z-index:2500;background:linear-gradient(160deg,#243a75,#6f8fd8);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
 .shuffle .nm{font-size:min(14vw,92px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.15);min-height:1.3em}
 .shuffle .em{font-size:60px;animation:flick .3s infinite}
 /* 피날레 */
-.finale{position:fixed;inset:0;z-index:500;background:radial-gradient(circle at 50% 20%,#fff1d6,#ffd9a8 70%);overflow:auto;padding:12px 14px 120px}
+.finale{position:fixed;inset:0;z-index:500;background:radial-gradient(circle at 50% 20%,#f4f7ff,#cbd9f7 75%);overflow:auto;padding:12px 14px 120px}
 .finale .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.finale h1{margin:6px 0;text-align:center;font-size:clamp(26px,4vw,44px);color:#c4501a}
+.finale h1{margin:6px 0;text-align:center;font-size:clamp(26px,4vw,44px);color:#2f4a8a}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.sbox{background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:900;font-size:20px;border:3px solid #ffe3c2}
+.sbox{background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:900;font-size:20px;border:3px solid #dbe5fa}
 .sbox.done{border-color:var(--g);background:#effcf3}
 .sbox small{display:block;font-size:13px;color:var(--sub);font-weight:700}
 .stage{display:flex;justify-content:center;perspective:1400px;margin:10px 0}
 .flip{width:min(94vw,640px);min-height:340px;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.3,.5,1);cursor:pointer}
 .flip.on{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:28px;padding:20px;box-shadow:0 14px 34px rgba(120,60,10,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.face.front{background:linear-gradient(145deg,#ff7a3d,#ff9d5c);color:#fff}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:28px;padding:20px;box-shadow:0 14px 34px rgba(30,50,100,.28);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.face.front{background:linear-gradient(145deg,#2f4a8a,#5c7fd0);color:#fff}
 .face.front .q{font-size:clamp(34px,7vw,64px);font-weight:900}
 .face.back{background:#fff;transform:rotateY(180deg);overflow:auto;justify-content:flex-start}
 .face.back .ang{font-size:clamp(34px,6vw,56px);font-weight:900;color:var(--pri)}
@@ -146,7 +148,7 @@ textarea.inp{min-height:90px;resize:vertical}
 .mini .face{padding:8px}.mini .face.front .q{font-size:22px}.mini .face.back .ang{font-size:24px}
 .awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .award{background:#fff;border-radius:26px;padding:20px 14px;text-align:center;box-shadow:var(--sh);border:4px solid var(--pri2);animation:pop .6s both}
-.award .tr{font-size:64px}.award h2{margin:4px 0;color:#c4501a}.award .win{font-size:34px;font-weight:900;word-break:keep-all}
+.award .tr{font-size:64px}.award h2{margin:4px 0;color:#2f4a8a}.award .win{font-size:34px;font-weight:900;word-break:keep-all}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:2800}
 /* 인쇄 */
 .pinsheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -157,13 +159,60 @@ textarea.inp{min-height:90px;resize:vertical}
 @media (max-width:560px){#app{padding-left:8px;padding-right:8px}.holdname{font-size:36px}.top .logo{font-size:18px}.pinsheet{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.qrbox{flex:none;background:#fff;border:2px solid #f2d9b8;border-radius:12px;padding:4px;line-height:0}
+.qrbox{flex:none;background:#fff;border:2px solid #d9e1ef;border-radius:12px;padding:4px;line-height:0}
 .qrbox svg{width:132px;height:132px;max-width:30vw;max-height:30vw}
 .qrbig{display:flex;justify-content:center;line-height:0}
 .qrflex{display:flex;flex-wrap:wrap;gap:12px 22px;justify-content:center;align-items:center}
 .qrtxt{flex:1 1 220px;max-width:340px}
-.qrbig svg{width:min(360px,72vw,60vh);height:auto;border:3px solid #f2d9b8;border-radius:16px}
+.qrbig svg{width:min(360px,72vw,60vh);height:auto;border:3px solid #d9e1ef;border-radius:16px}
 @media (max-height:520px){.qrbig svg{width:min(260px,40vw,64vh)}}
+
+.rooms{border-color:var(--pri2)}.roomlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}.room{display:flex;gap:8px;align-items:center}
+
+/* ===== 디자인 정리 (네이비 · 경기천년제목) ===== */
+b,strong{font-weight:inherit;color:#20346b}
+.warn b,.err b,.ok b,.info b,.pill b{color:inherit}
+.btn{font-weight:inherit;border-width:1px;border-color:var(--line);letter-spacing:-.01em}
+.btn.teal,.btn.blue,.btn.pri{border-width:0}
+.btn:hover{border-color:var(--pri2)}
+.btn.danger{border-color:#efc3c0}
+.top{padding:10px 4px 12px}
+.top .logo{font-weight:inherit;font-size:22px;letter-spacing:-.02em}
+.pill{font-weight:inherit;background:#e4ebf9}
+.card{border-radius:22px;padding:18px}
+.card h2{font-weight:inherit;font-size:21px;color:#20346b;letter-spacing:-.02em}
+.card h3{font-weight:inherit;color:#20346b}
+label.f{font-weight:inherit;color:#3b4a6b}
+.chk{font-weight:inherit}
+.tab{font-weight:inherit;border-width:1px;padding:9px 16px;border-radius:99px}
+.tab.on{background:var(--pri);border-color:var(--pri);box-shadow:0 4px 12px rgba(47,74,138,.28)}
+.inp,select.inp,textarea.inp{border-width:1px;border-radius:14px}
+.inp:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(111,143,216,.25)}
+.tbl th{font-weight:inherit;color:#3b4a6b}
+.hero{padding:26px 6px 10px}
+.hero .big{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:linear-gradient(135deg,#dfe8fb,#f6f9ff);display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:var(--sh)}
+.hero h1{font-weight:inherit;font-size:30px;letter-spacing:-.03em;line-height:1.3;color:#20346b}
+.holdcard{background:linear-gradient(160deg,#fff,#e6eefc);border:2px dashed var(--pri2)}
+.holdname.shown{color:var(--pri)}
+.holdbtn{font-weight:inherit}
+.stat b{font-weight:inherit;color:#20346b}
+.mission-box{font-weight:inherit}
+.dcard{font-weight:inherit;border-width:2px}
+.dcard.star{background:#fdeaf0;border-color:var(--pink)}
+.award h2,.finale h1{font-weight:inherit}
+.award .win{font-weight:inherit}
+.fontcredit{margin:22px 0 4px;text-align:center;font-size:12px;color:var(--sub)}
+
+/* ===== 나의 기록(체크리스트) · 진행표 ===== */
+.cklist{display:flex;flex-direction:column;gap:8px}
+.ckrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:#fbfcff}
+.ckrow.full{background:#eef4ff;border-color:var(--pri2)}
+.ckic{font-size:26px;width:36px;text-align:center;flex:none}
+.cktx{flex:1;min-width:0;line-height:1.35;word-break:keep-all}
+.ckctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.dots{display:flex;gap:5px}.dot2{width:12px;height:12px;border-radius:50%;border:2px solid var(--pri2);background:#fff}.dot2.on{background:var(--pri);border-color:var(--pri)}
+.gl{margin:6px 0 6px 20px;padding:0;line-height:1.55}.gl li{margin:4px 0}
+@media (max-width:480px){.ckrow{flex-wrap:wrap}.ckctl{flex-direction:row;align-items:center;width:100%;justify-content:space-between;padding-left:46px}}
 
 </style>
 </head>
@@ -2871,7 +2920,7 @@ var qrcode = function() {
     var base0 = cls.activatedAt || cls.createdAt || now;
     var byGiver = {};
     state.logs.forEach(function (l) {
-      if (l.type === 'mission' || l.type === 'note') (byGiver[l.fromStudentId] = byGiver[l.fromStudentId] || []).push(l);
+      if (l.type === 'mission' || l.type === 'note' || (l.type === 'check' && L.checkSum(l) > 0)) (byGiver[l.fromStudentId] = byGiver[l.fromStudentId] || []).push(l);
     });
     var nothing = {};  // 받는 사람(receiver)이 보낸 "받은 게 없어요"
     state.logs.forEach(function (l) {
@@ -2879,10 +2928,10 @@ var qrcode = function() {
     });
     var out = [];
     state.students.forEach(function (s) {
-      if (s.isActive === false || !s.targetStudentId) return;
+      if (s.isActive === false || !s.targetStudentId || s.isTeacher) return;   // 선생님 칸은 신호등에 넣지 않음
       var ls = byGiver[s.id] || [];
       var last = 0; ls.forEach(function (l) { if (l.createdAt > last) last = l.createdAt; });
-      var count = ls.filter(L.countOf).length;
+      var count = 0; ls.forEach(function (l) { count += L.weightOf(l); });
       var base = last || base0;
       var days = Math.max(0, (now - base) / DAY);
       var nt = (nothing[s.targetStudentId] || []).some(function (t) { return t > last; });
@@ -2901,12 +2950,12 @@ var qrcode = function() {
   };
 
   L.awards = function (state) {
-    var S = state.students.filter(function (s) { return s.isActive !== false; });
+    var S = state.students.filter(function (s) { return s.isActive !== false && !s.isTeacher; });   // 시상은 학생만
     var byId = {}; state.students.forEach(function (s) { byId[s.id] = s; });
     var res = { angel: { max: 0, list: [] }, detective: { max: 0, list: [] }, twist: { max: 0, list: [] } };
     // 천사상: 활동 횟수
     var cnt = {};
-    state.logs.forEach(function (l) { if (L.countOf(l)) cnt[l.fromStudentId] = (cnt[l.fromStudentId] || 0) + 1; });
+    state.logs.forEach(function (l) { var w = L.weightOf(l); if (w) cnt[l.fromStudentId] = (cnt[l.fromStudentId] || 0) + w; });
     // 명탐정상: 최종 추리 정답 3점 + 맞힌 제보 1점(최대 3)
     var det = {};
     S.forEach(function (s) {
@@ -3066,6 +3115,92 @@ var qrcode = function() {
       '그 친구가 좋아할 만한 칭찬 카드를 직접 손으로 써서 앱에 기록하기'
     ]
   };
+  /* ---------- 4원칙 마니또 · 활동 체크리스트 / 관찰일지 / 알아가기 (기능 스위치로 켜고 끔) ---------- */
+  L.CHECKS = [
+    { id: 'hello', icon: '👋', label: '마니또에게 반갑게 인사하기', max: 2 },
+    { id: 'clap', icon: '👏', label: '마니또가 발표나 활동을 잘했을 때 박수쳐 주기', max: 1 },
+    { id: 'talk', icon: '💬', label: '마니또에게 말 걸기', hint: '“이거 좋아해?”, “어제 뭐 했어?” 같은 말', max: 2 },
+    { id: 'help', icon: '🤝', label: '마니또 도와주기', max: 2 },
+    { id: 'yield', icon: '🙇', label: '마니또에게 양보하기', hint: '줄 설 때, 급식 때', max: 2 },
+    { id: 'praise', icon: '🌟', label: '친구들 앞에서 마니또 칭찬하기', hint: '마니또가 없을 때 다른 친구에게 해도 돼요', max: 2 },
+    { id: 'smile', icon: '😄', label: '마니또 웃게 만들기', max: 2 },
+    { id: 'clean', icon: '🧹', label: '마니또 자리 쓰레기 줍기 · 청소', max: 2 },
+    { id: 'letter', icon: '✉️', label: '마니또에게 편지 쓰고 몰래 책상 위에 올려두기', hint: '장점이나 칭찬을 적어요', max: 1 }
+  ];
+  L.PRINCIPLES = [
+    { id: 'quiet', icon: '🤫', label: '아침 시간 조용히', q: '아침 시간은 조용한가요? 주로 무엇을 하나요? 몇 시쯤 오나요?' },
+    { id: 'hand', icon: '✋', label: '손들고 말하기', q: '손들고 말하기를 지키나요? 수업 중 태도는 어떤가요?' },
+    { id: 'nuisance', icon: '🛡', label: '남에게 피해주지 않기', q: '쉬는 시간에 주로 무엇을 하나요? 피해를 주나요, 아니면 어떻게 잘 행동하나요?' },
+    { id: 'admit', icon: '🙋', label: '용기 있게 인정하기', q: '잘못이나 실수를 했을 때 바로 사과하나요? 인정하기 질문에 당당하게 답하나요?' }
+  ];
+  L.KNOW = [
+    { k: 'birthday', label: '마니또의 생일은?', ph: '예: 3월 5일' },
+    { k: 'good', label: '마니또가 우리 반에 있어 좋은 점은?', ph: '예: 늘 웃어 줘서 분위기가 좋아져요', len: 40 },
+    { k: 's1', label: '마니또의 장점 ①' }, { k: 's2', label: '마니또의 장점 ②' }, { k: 's3', label: '마니또의 장점 ③' }, { k: 's4', label: '마니또의 장점 ④' },
+    { k: 'mbti', label: '마니또의 MBTI는? (추측해 봐요)', ph: '예: ENFP', len: 8 },
+    { k: 'food', label: '마니또가 좋아하는 음식은?' },
+    { k: 'color', label: '마니또가 좋아하는 색깔은?' },
+    { k: 'season', label: '마니또가 좋아하는 계절은?' }
+  ];
+  /* 체크리스트 문서: id = ck_<학생id>_<그날 0시>, 항목별 횟수는 ck_<항목id> 칸에 */
+  L.checkCount = function (log, id) { return (log && +log['ck_' + id]) || 0; };
+  L.checkSum = function (log) { var n = 0; L.CHECKS.forEach(function (c) { n += L.checkCount(log, c.id); }); return n; };
+  L.knowFilled = function (log) { var n = 0; L.KNOW.forEach(function (q) { if (log && String(log['k_' + q.k] || '').trim()) n++; }); return n; };
+  /* 활동량(천사상·신호등의 「횟수」)에 들어가는 무게: 미션·승인 쪽지는 1, 체크리스트는 체크한 횟수 */
+  L.weightOf = function (log) {
+    if (log.type === 'check') return L.checkSum(log);
+    return L.countOf(log) ? 1 : 0;
+  };
+
+  /* ---------- 교사용 주간 진행표 (4원칙 마니또 5일 흐름 · 요약) ---------- */
+  L.GUIDE = [
+    { day: '월', title: '활동 시작 · 마니또 뽑기', steps: [
+      '이번 주 목표를 말해요: “4원칙 비밀의 마니또를 제대로 해 본다.”',
+      '마니또는 이탈리아말로 「비밀 친구」예요. 친구들이 4원칙을 잘 지키도록 도와주는 비밀 친구가 되는 활동이라고 알려요.',
+      '활동지(주의사항 · 관찰일지 · 미션 체크)를 나눠 주고 주의사항을 함께 읽어요. 대충 하거나 규칙을 어기면 열심히 하는 친구들이 피해를 본다고 강조해요.',
+      '앱에서 마니또를 뽑고, 학생이 3초 꾹 눌러 혼자 확인해요. 누구에게도 말하지 않기!'],
+      say: ['“이번 주 4원칙은 마니또 활동 결과로 판단합니다.”'],
+      tips: ['아예 안 하거나 대충 하는 아이는 분명 있어요. 대부분은 좋아하고 열심히 하니, 그 아이들을 칭찬하고 만족하세요.', '선생님도 뽑기에 넣을 수 있어요(명단·매칭 → 「선생님도 마니또에 참여」). 선생님이 4원칙을 잘 지키는지가 관전 포인트!'] },
+    { day: '화', title: '아침 · 용기 있게 인정하기', steps: [
+      '아침을 「용기 있게 인정하기」로 시작해요.',
+      '“어제 마니또 미션을 하나라도 하려고 노력한 사람 손!” “어제 관찰일지를 한 줄이라도 쓴 사람 손!”',
+      '이번 주 4원칙은 마니또 활동 결과로 판단한다고 한 번 더 알려 줘요.'],
+      say: ['“선생님 최고의 제자인 여러분은 작년 선배들보다 더 열심히 할 거라고 믿어요.”'], tips: [] },
+    { day: '수', title: '아침 손들기 설문 · 추리', steps: [
+      '내 마니또가 손을 드는지 관찰하게 해요. 손을 안 들었다면 내 노력이 부족했다는 뜻이에요.',
+      '질문 ① 마니또 활동 이후 나에게 인사하는 친구가 많이 늘었다 ② 말 걸어 주는 친구가 많이 늘었다 ③ 친절하게 대하는 친구가 많이 늘었다.',
+      '질문 ④ 누가 나를 관찰하고 있어서 4원칙을 더 잘 지키려고 노력하게 된다.',
+      '질문 ⑤ 내 마니또가 누구인지 알 것 같다 → 확실해도 아는 체하지 말고 더 추리해 보라고 해요. 마니또가 누군지 이유까지 짧게 발표해도 좋아요.',
+      '관찰일지도 선생님이 확인한다고 알려요. 아직 안 썼다면 오늘부터 채우기!'],
+      say: ['“아직 3일이나 남았어요. 부끄러우면 쓰레기 줍기, 칭찬 쪽지, 인사부터 해 봐요.”'],
+      tips: ['수요일 수업 중 추리 활동은 짧게 해도 돼요. 금요일 인성교육 전에 한 차시를 잡아 추리로 정리해도 좋아요.'] },
+    { day: '목', title: '점검 · 독려', steps: [
+      '“체크와 관찰일지를 열심히 하고 있나요?” 기록은 활동이 끝난 뒤 성실하게 했는지를 보는 데 쓴다고 알려요.',
+      '성실성은 상대방에 대한 내용이 아니라 내가 얼마나 열심히 관찰하고 미션을 했는지를 봐요.',
+      '이틀 남았으니 마지막까지 더 노력하자고 독려해요. 결과로 내일 인성교육 시간에 무엇을 할지 정해요.'],
+      say: ['“이번 쉬는 시간에 마니또 활동을 1건 이상 한 사람 손!”'], tips: ['독려가 핵심이에요. 짧게라도 자주 멘트를 해 주세요.'] },
+    { day: '금', title: '공개 · 마무리', steps: [
+      '아침에 “이번 주 선생님이 가장 신경 쓰라고 한 것이 무엇이죠?”로 시작해요.',
+      '지금까지 노력이 부족했던 학생도 오늘만이라도 열심히 하면 괜찮아요. 쑥스러워 미션을 못 했다면 관찰일지라도 최선을 다해 쓰면 충분해요.',
+      '공개: 한 학생이 자기 마니또일 것 같은 친구를 찾아가 “반갑다 친구야!” 하고 손을 내밀며 이유를 말해요.',
+      '맞으면 악수, 아니면 “죄송합니다”. 진짜 마니또가 정체를 밝히고 일주일 동안 한 일을 간단히 발표해요.',
+      '정체를 밝힌 마니또가 이번에는 자기 마니또를 추리해요. 이렇게 이어 가요. (앱의 「📺 발표」를 함께 쓰세요)',
+      '마지막으로 마니또에게 편지를 써요. 4원칙을 잘 지키자는 응원, 열심히 못 했다면 진심 어린 사과를 담아요.'],
+      say: [], tips: ['한 명씩 길게 발표하면 오래 걸려요. 마니또가 누군지만 밝혀도 되고, 한 일을 말하고 싶은 사람만 말해도 돼요.', '아무것도 안 한 아이에게 집중하지 말고, 아주 열심히 한 아이들에게 집중해요. “다음 주에는 그 친구들이 원하는 놀이를 해요”처럼 말해 주세요.'] }
+  ];
+  /* 공개 순서: 한 학생이 자기 마니또를 찾고 → 그 마니또가 다시 자기 마니또를 찾는 순서 (고리로 이어질 때 자연스러워요) */
+  L.revealOrder = function (students) {
+    var act = students.filter(function (s) { return s.isActive !== false && s.targetStudentId; });
+    var seen = {}, cycles = [];
+    act.slice().sort(function (a, b) { return a.number - b.number; }).forEach(function (s) {
+      if (seen[s.id]) return;
+      var cyc = [], cur = s, guard = 0;
+      while (cur && !seen[cur.id] && guard++ < 500) { seen[cur.id] = 1; cyc.push(cur.id); cur = L.giverOf(students, cur.id); }
+      cycles.push(cyc);
+    });
+    return cycles;
+  };
+
   L.DIFF = { easy: '초급 · 티 안 나게', mid: '중급 · 살짝 티 나게', hard: '상급 · 공개가 임박했어요' };
 
   L.STICKERS = ['다정한 한마디', '도와주기', '양보하기', '웃으며 인사', '끝까지 들어주기', '함께 놀기'];
@@ -3221,8 +3356,32 @@ const FB_CFG = (window.MANITTO_FIREBASE && window.MANITTO_FIREBASE.apiKey) ? win
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종 투표', revealed: '공개 완료' };
 
-let SES = null;
+/* ---------- 이 기기에 로그인 기억하기 (교사 PC·학생 태블릿) ----------
+   mn_dev  = 마지막으로 열어 둔 방(다음에 열면 자동으로 들어감)
+   mn_rooms = 선생님이 열어 본 방 목록(「내 반」 바로가기, 방을 삭제하면 사라짐) */
+function lsj(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lss(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const myRooms = () => { const r = lsj('mn_rooms'); return Array.isArray(r) ? r.filter(x => x && x.id) : []; };
+function rememberDevice(ses, cls) {
+  if (!ses || ses.demo || ses.role === 'demo' || !cls) return;
+  if (ses.role === 'teacher') {
+    const lock = !!(cls.settings && cls.settings.pinLock), rooms = myRooms().filter(x => x.id !== ses.classId);
+    rooms.unshift({ id: ses.classId, store: ses.store, name: cls.name, lock });
+    lss('mn_rooms', rooms.slice(0, 12));
+    const d = lsj('mn_dev');
+    if (lock) { if (d && d.role === 'teacher' && d.classId === ses.classId) lss('mn_dev', null); }
+    else lss('mn_dev', { role: 'teacher', classId: ses.classId, store: ses.store });
+  } else if (ses.role === 'student') {
+    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '' });
+  }
+}
+function forgetDevice(classId, dropRoom) {
+  const d = lsj('mn_dev'); if (d && (!classId || d.classId === classId)) lss('mn_dev', null);
+  if (dropRoom && classId) lss('mn_rooms', myRooms().filter(x => x.id !== classId));
+}
+let SES = null, SES_FROM_DEVICE = false;
 try { SES = JSON.parse(sessionStorage.getItem('mn_ses')); } catch (e) { SES = null; }
+if (!SES) { const d = lsj('mn_dev'); if (d && d.classId && (d.role === 'teacher' || d.role === 'student')) { SES = d; SES_FROM_DEVICE = true; } }
 function setSes(s) { SES = s; try { if (s) sessionStorage.setItem('mn_ses', JSON.stringify(s)); else sessionStorage.removeItem('mn_ses'); } catch (e) {} }
 
 let store = null, unsub = null, D = null;
@@ -3246,6 +3405,9 @@ const stuById = id => (D && D.students.find(s => s.id === id)) || null;
 const nameOf = id => { const s = stuById(id); return s ? s.name : '?'; };
 const secret = id => U.reveal ? esc(nameOf(id)) : '<span class="blur">●●●</span>';
 const activeList = () => D.students.filter(s => s.isActive !== false);
+const teacherRec = () => (D && D.students.find(s => s.isTeacher)) || null;           // 「선생님도 참여」 칸
+const pupilList = () => activeList().filter(s => !s.isTeacher);                     // 학생만
+const numTxt = s => s.isTeacher ? '선생님' : s.number + '번';
 const isLite = () => D && D.cls.mode === 'lite';
 const hasMatching = () => D && D.students.some(s => s.isActive !== false && s.targetStudentId);
 const myGiver = id => MN.giverOf(D.students, id);
@@ -3337,7 +3499,7 @@ function topBar() {
   const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
   return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span><span class="sp"></span><span class="sub">' + who + '</span>' +
     (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
-    '<button class="btn sm" data-act="logout">나가기</button></div>';
+    (SES.role === 'student' && !SES.demo ? '<button class="btn sm" data-act="switchFriend">🔄 다른 친구로 바꾸기</button>' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
 }
 
 /* ---------- 입장/퇴장 ---------- */
@@ -3350,8 +3512,14 @@ async function enterClass(ses) {
   render(true);
   unsub = store.subscribe(ses.classId, st => {
     D = st;
-    if (!st) { toast('반을 찾을 수 없어요. (삭제되었을 수 있어요)', 'bad'); leave(); return; }
-    if (SES && SES.role === 'student' && !stuById(SES.studentId)) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); leave(); return; }
+    if (!st) { toast('반을 찾을 수 없어요. (삭제되었을 수 있어요)', 'bad'); forgetDevice(ses.classId, true); leave(); return; }
+    if (SES && SES.role === 'student') {
+      const me = stuById(SES.studentId);
+      if (!me) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
+      if (SES.pin && me.pin !== SES.pin) { toast('비밀번호가 바뀌었어요. 새 비밀번호로 다시 들어와 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
+      if (me.isActive === false && SES.fromDevice) { /* 빠짐 상태여도 화면은 그대로 두고 안내만 */ }
+    }
+    if (SES && !SES.demo) rememberDevice(SES, st.cls);
     render();
   });
 }
@@ -3369,6 +3537,7 @@ function homeView() {
   const cloud = FB_CFG ? '<span class="pill g">☁ 클라우드 연결됨</span>' : '<span class="pill y">💾 이 기기 저장 모드</span>';
   return `<div class="hero"><div class="big">🧚</div><h1>우리 반 비밀 천사<br>마니또</h1><div class="sub">몰래 배려하고, 추리하고, 마지막에 깜짝 공개! ${cloud}</div></div>
   ${U.creating ? createForm() : ''}
+  ${myRoomsHTML()}
   <div class="homegrid">
    <div class="card"><h2>🧒 학생 입장</h2>
      <label class="f" for="jCode">반 코드</label><input id="jCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="선생님이 알려준 코드" value="${esc(U.joinCode)}">
@@ -3381,7 +3550,32 @@ function homeView() {
      <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="teacherLogin">입장</button><button class="btn teal grow" data-act="openCreate">＋ 새 반 만들기</button></div></div>
    <div class="card"><h2>🎮 데모 체험</h2><p class="sub">학생 10명이 미리 들어 있는 연습 반이에요. 선생님 화면과 학생 화면을 번갈아 체험해 보세요. (이 기기에만 저장돼요)</p>
      <button class="btn blue big" data-act="startDemo">데모 시작하기</button></div>
-  </div>`;
+  </div>
+  <div class="fontcredit">글꼴: 경기천년제목 © 경기도 · SIL Open Font License</div>`;
+}
+
+function myRoomsHTML() {
+  const rooms = myRooms(); if (!rooms.length) return '';
+  return `<div class="card rooms"><h2>📚 내 반</h2><div class="sub">이 컴퓨터에서 연 반이에요. 누르면 바로 열려요.</div>
+   <div class="roomlist">${rooms.map(r => `<div class="room"><button class="btn pri grow" data-act="openRoom" data-id="${esc(r.id)}">${r.lock ? '🔒 ' : ''}${esc(r.name || r.id)} <span class="sub">(${esc(r.id)})</span></button><button class="btn sm" data-act="dropRoom" data-id="${esc(r.id)}" title="목록에서만 지우기(반 데이터는 그대로)" aria-label="목록에서 지우기">✕</button></div>`).join('')}</div></div>`;
+}
+async function openRoom(id) {
+  const r = myRooms().find(x => x.id === id); if (!r) return;
+  if (r.lock) {
+    showModal(`<h3>🔒 ${esc(r.name || r.id)}</h3><p class="sub">이 반은 PIN을 알아야 열려요.</p><input id="lkPin" class="inp pinbox" inputmode="numeric" type="password" maxlength="8" autocomplete="off" aria-label="선생님 PIN"><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="lockOpen" data-id="${esc(id)}">열기</button></div>`);
+    setTimeout(() => { const i = $('#lkPin'); if (i) i.focus(); }, 50);
+    return;
+  }
+  U.tab = 'dash'; await enterClass({ role: 'teacher', classId: r.id, store: r.store });
+}
+async function lockOpen(id) {
+  if (lockedMsg()) return;
+  const r = myRooms().find(x => x.id === id); if (!r) return;
+  const pin = ($('#lkPin') || {}).value || '';
+  const st = await getStore(r.store), cls = await st.getClass(r.id);
+  if (!cls) { toast('반을 찾을 수 없어요.', 'bad'); forgetDevice(r.id, true); closeModal(); return render(true); }
+  if (await hashPin(r.id, pin.trim()) !== cls.teacherPinHash) { failLock(); return toast('PIN이 맞지 않아요.', 'bad'); }
+  loginFails.n = 0; closeModal(); U.tab = 'dash'; await enterClass({ role: 'teacher', classId: r.id, store: r.store });
 }
 
 function createForm() {
@@ -3397,6 +3591,7 @@ function createForm() {
     <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 시험용 (다른 기기에서 접속 불가)</span></label></div>`
       : `<div class="warn">☁ Firebase가 아직 연결되지 않아 <b>이 기기에만</b> 저장돼요. 학생이 각자 태블릿으로 들어오려면 README의 「Firebase 연결」을 먼저 해 주세요.</div>`}
    <label class="f" for="cPin">선생님 PIN (숫자 4~8자리)</label><input id="cPin" class="inp pinbox" inputmode="numeric" maxlength="8" type="password" autocomplete="new-password" data-keep>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="cLock" data-keep> <span>🔒 열 때마다 PIN 묻기 <span class="sub">(여러 사람이 쓰는 컴퓨터라면 켜세요. 끄면 이 컴퓨터에서는 자동으로 열려요)</span></span></label>
    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeCreate">취소</button><button class="btn pri" data-act="createClass">반 만들기</button></div></div>`;
 }
 
@@ -3429,7 +3624,7 @@ async function doStudentLogin() {
   if (s.isActive === false) return toast('지금은 참여하지 않는 상태예요. 선생님께 물어보세요.', 'bad');
   loginFails.n = 0;
   U.stab = 'my';
-  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id });
+  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id, pin: s.pin });
 }
 
 async function doTeacherLogin() {
@@ -3455,7 +3650,7 @@ async function doCreateClass() {
   try { do { code = newCode(); tries++; } while (await st.getClass(code) && tries < 10); }
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
   const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: await hashPin(code, pin), dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3 } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3, pinLock: !!($('#cLock') && $('#cLock').checked) } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });
@@ -3469,7 +3664,7 @@ async function startDemo() {
   await st.deleteClass('DEMO').catch(() => {});
   const now = Date.now();
   const cls = { id: 'DEMO', name: '데모 반 (4학년 1반)', mode: 'full', joinCode: 'DEMO', status: 'active', createdAt: now - 6 * DAY, activatedAt: now - 6 * DAY, teacherPinHash: await hashPin('DEMO', '0000'), dailyMission: { text: '오늘은 친구 이름을 불러 주며 인사하기', date: MN.startOfDay(now) },
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: true, yellowDays: 2, redDays: 3 } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: true, yellowDays: 2, redDays: 3, features: { check: true, obs: true, know: true, guide: true } } };
   const students = DEMO_NAMES.map((n, i) => ({ id: 'd' + (i + 1), number: i + 1, name: n, gender: i % 2 ? '여' : '남', pin: '1234', targetStudentId: null, isActive: true, deductionNotes: {}, finalGuessId: null }));
   const m = MN.makeMatching(students, [], { method: 'circle' });
   students.forEach(s => { s.targetStudentId = m.map[s.id]; });
@@ -3485,6 +3680,14 @@ async function startDemo() {
       st.putLog('DEMO', { id: 'dl' + (k++), type: 'mission', fromStudentId: g.id, toStudentId: g.targetStudentId, content: memos[(i + c) % memos.length], missionTitle: titles[(i * 3 + c) % titles.length], isApproved: true, createdAt: t });
     }
   });
+  const t0 = MN.startOfDay(now);   // 4원칙 기능 예시 기록
+  [[0, { hello: 2, help: 1, smile: 2 }], [1, { hello: 1, talk: 2 }], [2, { clap: 1 }], [7, { hello: 2, talk: 2, help: 2, yield: 1, praise: 2 }]].forEach(([i, c]) => {
+    const o = { id: 'ck_' + students[i].id + '_' + t0, type: 'check', fromStudentId: students[i].id, toStudentId: students[i].targetStudentId, day: t0, isApproved: true, createdAt: now - 3600e3 };
+    Object.keys(c).forEach(k => { o['ck_' + k] = c[k]; }); st.putLog('DEMO', o);
+  });
+  st.putLog('DEMO', { id: 'do1', type: 'obs', principle: 'hand', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '수업 시간에 손을 들고 차분하게 발표했어요', isApproved: true, createdAt: now - 7200e3 });
+  st.putLog('DEMO', { id: 'do2', type: 'obs', principle: 'quiet', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '8시 20분쯤 와서 조용히 책을 읽어요', isApproved: true, createdAt: now - 7000e3 });
+  st.putLog('DEMO', { id: 'kn_' + students[0].id, type: 'know', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, isApproved: true, createdAt: now - 3000e3, k_birthday: '3월 5일', k_good: '늘 웃어 줘서 분위기가 좋아져요', k_s1: '친절해요', k_s2: '그림을 잘 그려요', k_mbti: 'ENFP', k_food: '떡볶이', k_color: '하늘색' });
   const giver = id => students.find(s => s.targetStudentId === id);
   st.putLog('DEMO', { id: 'dn1', type: 'note', fromStudentId: students[7].id, toStudentId: students[7].targetStudentId, content: '요즘 발표 정말 멋졌어! 응원해 💛', isApproved: true, createdAt: now - 0.3 * DAY });
   st.putLog('DEMO', { id: 'dn2', type: 'note', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '그림 그릴 때 집중하는 모습이 멋져', isApproved: false, createdAt: now - 0.1 * DAY });
@@ -3517,10 +3720,17 @@ function pendingNotes() { return D.logs.filter(l => l.type === 'note' && l.isApp
 
 function teacherView() {
   const pn = pendingNotes().length;
-  const tabs = TTABS.map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
+  const tabs = (anyRec() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
   const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>`;
-  const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings }[U.tab]();
+  if (U.tab === 'record' && !anyRec()) U.tab = 'dash';
+  const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings, record: tRecord }[U.tab]();
   return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${eye}</div>${U.reveal ? '<div class="warn">⚠ 지금 마니또 정보가 화면에 보여요. TV·빔프로젝터에 화면을 띄운 중이면 「비밀 가리기」를 눌러 주세요.</div>' : ''}${body}`;
+}
+
+/* ---------- 선생님도 참여 ---------- */
+function teacherCardHTML() {
+  const t = teacherRec(); if (!t) return '';
+  return `<div class="card"><h2>🧑‍🏫 ${esc(t.name)}도 마니또에 참여해요</h2>${t.targetStudentId ? holdCardHTML(t.targetStudentId, 't') : '<div class="info">매칭을 하면 여기에 선생님이 몰래 챙길 학생이 나와요.</div>'}</div>`;
 }
 
 /* ---------- 현황 ---------- */
@@ -3546,6 +3756,7 @@ function tDash() {
       <div class="sub" style="margin-top:6px">학생이 태블릿 카메라로 QR을 찍으면 우리 반 입장 화면이 열리고 반 코드가 자동으로 채워져요. 번호와 비밀번호는 학생이 직접 넣어요.</div>`}
     <div class="row" style="margin-top:12px">${prev ? `<button class="btn sm" data-act="setStatus" data-s="${prev}">↩ 이전 단계</button>` : ''}${next ? `<button class="btn pri" data-act="setStatus" data-s="${next[0]}">${next[1]}</button>` : ''}</div>
     ${noMatch && c.status === 'setup' ? '<div class="warn">아직 마니또 매칭이 없어요. 「👥 명단·매칭」 탭에서 학생 명단을 넣고 뽑기를 해 주세요.</div>' : ''}</div>
+  ${guideCardHTML()}${teacherCardHTML()}
   <div class="card"><h2>🚦 신호등 모니터링</h2>
     <div class="stats"><div class="stat"><span class="sig green"></span><b>${cnt('green')}</b>활발</div><div class="stat"><span class="sig yellow"></span><b>${cnt('yellow')}</b>주의</div><div class="stat"><span class="sig red"></span><b>${cnt('red')}</b>위험</div></div>
     <div class="sub" style="margin:8px 0">🟢 최근 ${D.cls.settings.yellowDays}일 안에 활동 · 🟡 ${D.cls.settings.yellowDays}일 이상 활동 없음 · 🔴 ${D.cls.settings.redDays}일 이상 무응답 또는 받는 친구가 「받은 게 없어요」를 보냄 (설정에서 바꿀 수 있어요)</div>
@@ -3557,15 +3768,16 @@ function tDash() {
 
 /* ---------- 명단 · 매칭 ---------- */
 function tRoster() {
-  const sts = D.students;
+  const sts = D.students.filter(s => !s.isTeacher), tch = teacherRec();
   const selN = sts.filter(s => U.sel && U.sel[s.id]).length;
-  const rows = sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
+  const tRow = !tch ? '' : `<tr><td></td><td>—</td><td><b>${esc(tch.name)}</b> <span class="pill b">선생님</span></td><td>${esc(tch.gender || '-')}</td><td>-</td><td>${tch.targetStudentId ? '→ ' + secret(tch.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td><td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${tch.id}">✏</button></div></td></tr>`;
+  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
     <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button><button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
-  const act = activeList();
-  const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.number}번 ${esc(s.name)}</option>`).join('');
+  const actAll = activeList(), act = actAll.filter(s => !s.isTeacher);
+  const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${numTxt(s)} ${esc(s.name)}</option>`).join('');
   const bl = D.blacklists.map(b => `<div class="row sp" style="padding:4px 0;border-bottom:1px solid #f3e6d2"><span>${esc(nameOf(b.fromStudentId))} ✕→ ${esc(nameOf(b.toStudentId))} <span class="sub">(뽑지 않음)</span></span><button class="btn sm danger" data-act="delBL" data-id="${b.id}">삭제</button></div>`).join('');
   const issues = U.showCheck ? MN.validate(D.students, D.blacklists) : null;
-  const noTarget = act.filter(s => !s.targetStudentId);
+  const noTarget = actAll.filter(s => !s.targetStudentId);
   return `<div class="card"><h2>1️⃣ 학생 명단</h2>
     <div class="sub">학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
     <textarea id="rosterTx" class="inp" data-keep placeholder="1	가온	남&#10;2	나래	여&#10;3 다솜 여 4821"></textarea>
@@ -3580,6 +3792,11 @@ function tRoster() {
     <label class="chk"><input type="checkbox" id="blBoth" checked data-keep> 서로 모두 금지 (B도 A를 뽑지 않음)</label>
     <button class="btn" data-act="addBL">＋ 조건 추가</button>` : '<div class="sub">명단에 2명 이상 있어야 해요.</div>'}
     <div style="margin-top:8px">${bl || '<div class="sub">등록된 조건이 없어요.</div>'}</div></div>
+  <div class="card"><h2>🧑‍🏫 선생님도 마니또에 참여</h2>
+    ${tch ? `<div class="ok">선생님(<b>${esc(tch.name)}</b>)도 참여 중이에요. 선생님도 챙길 학생을 한 명 받고, 선생님을 뽑은 학생은 선생님을 챙겨요.</div><button class="btn sm danger" data-act="teacherLeave">참여 끄기</button>`
+      : `<div class="sub">켜면 명단에 「선생님」 칸이 생겨요. 선생님도 몰래 챙길 학생을 한 명 받고, 어떤 학생은 선생님을 챙겨요. (선생님은 신호등·시상에는 들어가지 않아요)</div>
+      <div class="row" style="margin-top:8px"><input id="tpName" class="inp grow" maxlength="10" value="선생님" aria-label="선생님 이름" data-keep><select id="tpGender" class="inp" style="width:auto" aria-label="선생님 성별" data-keep><option value="">성별 미입력</option><option>남</option><option>여</option></select><button class="btn pri" data-act="teacherJoin">참여하기</button></div>
+      <div class="sub" style="margin-top:4px">남녀 분리 매칭을 쓸 때만 성별이 필요해요.</div>`}</div>
   <div class="card"><h2>3️⃣ 마니또 뽑기</h2>
     <label class="chk"><input type="radio" name="mm" value="circle" ${U.mm !== 'random' ? 'checked' : ''}> <span><b>단일 큰 원</b> A→B→C→…→A (모두가 한 줄로 이어져요. 서로 뽑기 없음, 추천)</span></label>
     <label class="chk"><input type="radio" name="mm" value="random" ${U.mm === 'random' ? 'checked' : ''}> <span><b>완전 무작위</b> (서로 뽑는 짝이 생길 수 있어요)</span></label>
@@ -3592,7 +3809,7 @@ function tRoster() {
     <div class="sub">전입생은 명단에 추가하면 기존 매칭 한 곳에 자동으로 끼워 넣어져요. 필요하면 아래에서 직접 바꿀 수 있어요.</div>
     ${noTarget.length && hasMatching() ? `<div class="warn">대상이 없는 학생: ${noTarget.map(s => esc(s.name)).join(', ')}<div style="margin-top:6px"><select id="insId" class="inp" data-keep>${opt(noTarget)}</select><button class="btn sm" style="margin-top:6px" data-act="insertChain">매칭에 끼워 넣기</button></div></div>` : ''}
     <h3>✋ 대상 직접 바꾸기</h3>
-    <div class="row"><select id="mgA" class="inp grow" data-keep>${opt(act)}</select><span>의 대상 →</span><select id="mgB" class="inp grow" data-keep>${opt(act, act[1] && act[1].id)}</select></div>
+    <div class="row"><select id="mgA" class="inp grow" data-keep>${opt(actAll)}</select><span>의 대상 →</span><select id="mgB" class="inp grow" data-keep>${opt(actAll, actAll[1] && actAll[1].id)}</select></div>
     <button class="btn" style="margin-top:6px" data-act="manualSet">대상 변경</button>
     <div class="sub" style="margin-top:6px">바꾼 뒤에는 「🔍 매칭 점검」으로 한 명이 두 번 뽑히지 않았는지 확인해 주세요.</div></div>`;
 }
@@ -3660,7 +3877,7 @@ function shuffleAnim() {
 function tMission() {
   const c = D.cls, today = c.dailyMission && c.dailyMission.date === todayStart() ? c.dailyMission.text : null;
   const pend = pendingNotes();
-  const givers = activeList().filter(s => s.targetStudentId);
+  const givers = pupilList().filter(s => s.targetStudentId);
   const recent = D.logs.filter(l => l.type === 'mission' || l.type === 'note').slice(-12).reverse();
   return `<div class="card"><h2>🎯 오늘의 공통 미션</h2>
     ${today ? `<div class="today">📢 <b>${esc(today)}</b> <button class="btn sm danger" data-act="clearDaily">내리기</button></div>` : '<div class="sub">정해진 공통 미션이 없어요. 아래에서 뽑거나 직접 적어 주세요.</div>'}
@@ -3689,7 +3906,7 @@ function rouletteSpin(list, onTick, onDone) {
 
 /* ---------- 발표 ---------- */
 function tPresent() {
-  const act = activeList().filter(s => s.targetStudentId);
+  const act = pupilList().filter(s => s.targetStudentId);
   return `<div class="card"><h2>📺 피날레 (TV 전체화면 발표)</h2><p class="sub">최종 추리 현황 → 카드 뒤집기로 마니또 공개 → 시상식 순서로 진행해요. 교실 TV·전자칠판에 화면을 띄우고 시작하세요.</p>
     <button class="btn pri big" data-act="openFinale">🎉 피날레 열기</button></div>
   <div class="card"><h2>🙈 한 명씩 비밀 확인 ${isLite() ? '<span class="pill y">라이트 모드용</span>' : ''}</h2>
@@ -3711,6 +3928,17 @@ function tSettings() {
     <label class="chk"><input type="checkbox" id="sFilter" ${st.filterOn !== false ? 'checked' : ''} data-keep> 금칙어 필터 (나쁜 말이 있으면 보내지 못해요)</label>
     <label class="chk"><input type="checkbox" id="sApprove" ${st.requireApproval ? 'checked' : ''} data-keep> 교사가 먼저 확인한 쪽지만 전달</label>
     <label class="f" for="sWords">금칙어 목록 (쉼표로 구분)</label><textarea id="sWords" class="inp" data-keep>${esc(st.filterWords || '')}</textarea></div>
+  <div class="card"><h2>🧩 활동 기능 스위치</h2>
+    <div class="sub">필요한 것만 켜세요. 누르면 바로 저장돼요. 꺼 두면 학생 화면에 나타나지 않고, 지금처럼 쓸 수 있어요. (이미 적은 기록은 꺼도 남아요)${isLite() ? ' (학생 기기를 쓰는 풀 모드에서만 학생 화면에 나타나요)' : ''}</div>
+    <label class="chk"><input type="checkbox" id="fCheck" ${feat('check') ? 'checked' : ''}> <span>✅ <b>활동 체크리스트</b> · 오늘 마니또에게 한 일을 학생이 직접 체크 (하루 횟수 제한)</span></label>
+    <label class="chk"><input type="checkbox" id="fObs" ${feat('obs') ? 'checked' : ''}> <span>🔍 <b>4원칙 관찰일지</b> · 마니또를 4원칙별로 관찰해 한 줄씩 기록</span></label>
+    <label class="chk"><input type="checkbox" id="fKnow" ${feat('know') ? 'checked' : ''}> <span>📝 <b>마니또 알아가기</b> · 생일·장점·MBTI 등 알아낸 것 기록</span></label>
+    <label class="chk"><input type="checkbox" id="fGuide" ${feat('guide') ? 'checked' : ''}> <span>🗓 <b>교사용 주간 진행표</b> · 월~금 할 일과 멘트 안내 (선생님만 봐요)</span></label>
+    <button class="btn" style="margin-top:8px" data-act="preset4">⚡ 4원칙 마니또 세트로 한 번에 켜기</button>
+    <div class="sub" style="margin-top:6px">4원칙 마니또는 이종대왕 선생님의 학급운영 방식을 바탕으로 했어요.</div></div>
+  <div class="card"><h2>🔒 열 때 PIN 묻기</h2>
+    <label class="chk"><input type="checkbox" id="sLock" ${st.pinLock ? 'checked' : ''} data-keep> 이 컴퓨터에서 반을 열 때마다 PIN을 물어요</label>
+    <div class="sub">끄면(기본) 이 컴퓨터에서는 반이 자동으로 열려요. 학생이 선생님 컴퓨터를 만질 수 있거나 여러 사람이 함께 쓰는 컴퓨터라면 켜 두세요.</div></div>
   <div class="card"><h2>운영 모드</h2><div class="chips"><label class="chk"><input type="radio" name="sMode" value="full" ${D.cls.mode === 'full' ? 'checked' : ''}> 풀 모드</label><label class="chk"><input type="radio" name="sMode" value="lite" ${D.cls.mode === 'lite' ? 'checked' : ''}> 라이트 모드</label></div>
     <div class="sub">모드는 언제든 바꿀 수 있어요. 활동 기록은 그대로 남아요.</div></div>
   <button class="btn pri big" data-act="saveSettings">💾 설정 저장</button>
@@ -3722,7 +3950,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value, pinLock: $('#sLock').checked, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 
@@ -3755,13 +3983,13 @@ async function teacherAction(a, el) {
     case 'printPins': printPins(); break;
     case 'editStudent': {
       const s = stuById(id);
-      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select><label class="f">비밀번호(PIN) 4자리</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
+      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select>${s.isTeacher ? '' : `<label class="f">비밀번호(PIN) 4자리</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric">`}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
       break;
     }
     case 'saveStudent': {
-      const n = $('#eN').value.trim(), p = $('#eP').value.trim();
-      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
-      await store.patchStudents(cid, [{ id, name: n, gender: $('#eG').value, pin: p }]); closeModal(); toast('저장했어요.', 'good'); break;
+      const isT = !$('#eP'), n = $('#eN').value.trim(), p = isT ? '' : $('#eP').value.trim();
+      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!isT && !/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
+      await store.patchStudents(cid, [isT ? { id, name: n, gender: $('#eG').value } : { id, name: n, gender: $('#eG').value, pin: p }]); closeModal(); toast('저장했어요.', 'good'); break;
     }
     case 'toggleActive': {
       const s = stuById(id);
@@ -3786,6 +4014,30 @@ async function teacherAction(a, el) {
       if (s.isActive !== false && s.targetStudentId) { const r = MN.removeFromChain(D.students, D.blacklists, id); await store.patchStudents(cid, r.changes.filter(c => c.id !== id)); if (r.warnings.length) toast('⚠ ' + r.warnings.join(' '), 'bad'); }
       await Promise.all(D.blacklists.filter(b => b.fromStudentId === id || b.toStudentId === id).map(b => store.delBL(cid, b.id)));
       await store.delStudent(cid, id); toast('삭제했어요.', 'good'); break;
+    }
+    case 'teacherJoin': {
+      const name = ($('#tpName').value || '').trim() || '선생님';
+      if (teacherRec()) return;
+      const rec = { id: 'teacher', number: 0, name, gender: $('#tpGender').value, pin: '', targetStudentId: null, isActive: true, isTeacher: true, deductionNotes: {}, finalGuessId: null };
+      await store.putStudents(cid, [rec]);
+      let msg = name + '도 마니또에 참여해요.';
+      if (hasMatching()) {
+        const r2 = MN.insertIntoChain(D.students.concat(rec), D.blacklists, rec.id);
+        await store.patchStudents(cid, r2.changes.map(c => ({ id: c.id, targetStudentId: c.targetStudentId })));
+        msg += ' 기존 매칭에 끼워 넣었어요.' + (r2.warnings.length ? ' ⚠ ' + r2.warnings.join(' ') : '');
+      } else msg += ' 「마니또 뽑기」를 하면 함께 뽑혀요.';
+      toast(msg, 'good'); break;
+    }
+    case 'teacherLeave': {
+      const t = teacherRec(); if (!t) return;
+      if (!await askConfirm('선생님 참여를 끌까요?', '선생님 칸이 지워지고, 선생님을 챙기던 학생에게는 선생님의 대상이 이어져요.', '끄기', true)) return;
+      if (t.targetStudentId) {
+        const r = MN.removeFromChain(D.students, D.blacklists, t.id);
+        const up = r.changes.filter(c => c.id !== t.id);
+        if (up.length) await store.patchStudents(cid, up);
+        if (r.warnings.length) toast('⚠ ' + r.warnings.join(' '), 'bad');
+      }
+      await store.delStudent(cid, t.id); U.showCheck = false; toast('선생님 참여를 껐어요.', 'good'); break;
     }
     case 'delSelected': case 'delAllStudents': {
       const all = el.dataset.act === 'delAllStudents';
@@ -3875,7 +4127,7 @@ async function teacherAction(a, el) {
 function printPins() {
   const code = D.cls.joinCode;
   let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
-  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
+  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.filter(s => !s.isTeacher).map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
   window.print();
 }
 
@@ -3892,8 +4144,8 @@ const canAct = () => D.cls.status === 'active' || D.cls.status === 'voting';
 function studentView() {
   const me = stuById(SES.studentId);
   const nudge = latestNudge(me);
-  const tabs = STABS.map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
-  const body = { my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce }[U.stab](me);
+  const tabs = (anyRec() ? STABS.concat([['rec', '📒 나의 기록']]) : STABS).map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
+  const body = ({ my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce, rec: sRec }[U.stab] || sMy)(me);
   return `<div class="tabs">${tabs}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
 }
 
@@ -4012,7 +4264,7 @@ function sReport(me) {
   const friends = activeList().filter(s => s.id !== me.id);
   const mine = D.logs.filter(l => l.type === 'report' && l.fromStudentId === me.id).reverse();
   return `<div class="card"><h2>⭐ 마니또 제보하기</h2><div class="sub">오늘 나에게 친절했던 친구를 기록해 두면, 마지막 날 진짜 마니또와 비교하는 재미가 있어요!</div>
-    ${canAct() ? `<label class="f" for="rF">누가 친절했나요?</label><select id="rF" class="inp" data-keep>${friends.map(s => `<option value="${s.id}">${s.number}번 ${esc(s.name)}</option>`).join('')}</select>
+    ${canAct() ? `<label class="f" for="rF">누가 친절했나요?</label><select id="rF" class="inp" data-keep>${friends.map(s => `<option value="${s.id}">${numTxt(s)} ${esc(s.name)}</option>`).join('')}</select>
     <label class="f" for="rM">어떤 일이었나요? (선택)</label><input id="rM" class="inp" maxlength="40" data-keep placeholder="예: 연필을 빌려줬어요">
     <button class="btn pri" style="margin-top:8px" data-act="reportFriend">⭐ 제보하기</button>` : '<div class="info">지금은 제보할 수 없어요.</div>'}
     <h3>내 제보</h3>${mine.filter(l => l.reportKind === 'friend').length ? mine.filter(l => l.reportKind === 'friend').map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(nameOf(l.toStudentId))}${l.content ? ' — ' + esc(l.content) : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>'}</div>
@@ -4025,7 +4277,7 @@ function sDeduce(me) {
   const st = D.cls.status;
   const cards = friends.map(s => {
     const n = notes[s.id] || {}, k = n.status || '', d = DSTATE[k];
-    return `<div class="dcard ${k}" data-act="dcard" data-id="${s.id}"><button class="memo" data-act="dmemo" data-id="${s.id}" aria-label="메모">📝</button><span class="no">${s.number}번</span><span class="st">${d[0]}</span>${esc(s.name)}${n.memo ? `<div class="mm">${esc(n.memo)}</div>` : ''}</div>`;
+    return `<div class="dcard ${k}" data-act="dcard" data-id="${s.id}"><button class="memo" data-act="dmemo" data-id="${s.id}" aria-label="메모">📝</button><span class="no">${numTxt(s)}</span><span class="st">${d[0]}</span>${esc(s.name)}${n.memo ? `<div class="mm">${esc(n.memo)}</div>` : ''}</div>`;
   }).join('');
   let vote = '';
   if (st === 'voting' || st === 'revealed') {
@@ -4033,7 +4285,7 @@ function sDeduce(me) {
     const sorted = friends.slice().sort((a, b) => rank[(notes[a.id] || {}).status || ''] - rank[(notes[b.id] || {}).status || ''] || a.number - b.number);
     const sel = U.voteSel != null ? U.voteSel : me.finalGuessId;
     vote = `<div class="card"><h2>🗳 최종 투표</h2><div class="sub">내 마니또는 누구일까요? 한 명을 골라요. ⭐ 표시한 친구가 먼저 나와요.</div>
-      ${sorted.map(s => { const k = (notes[s.id] || {}).status || ''; return `<button class="vote ${sel === s.id ? 'on' : ''}" ${st === 'revealed' ? 'disabled' : ''} data-act="voteSel" data-id="${s.id}">${DSTATE[k][0] || '👤'} ${s.number}번 ${esc(s.name)} ${k === 'star' ? '<span class="pill r">내 추천</span>' : ''}</button>`; }).join('')}
+      ${sorted.map(s => { const k = (notes[s.id] || {}).status || ''; return `<button class="vote ${sel === s.id ? 'on' : ''}" ${st === 'revealed' ? 'disabled' : ''} data-act="voteSel" data-id="${s.id}">${DSTATE[k][0] || '👤'} ${numTxt(s)} ${esc(s.name)} ${k === 'star' ? '<span class="pill r">내 추천</span>' : ''}</button>`; }).join('')}
       ${st === 'voting' ? `<button class="btn pri big" style="margin-top:8px" data-act="submitVote" ${sel ? '' : 'disabled'}>${me.finalGuessId ? '다시 제출하기' : '이 친구로 결정!'}</button>` : ''}
       ${me.finalGuessId ? `<div class="ok" style="margin-top:8px">✅ 제출했어요. (지금: ${esc(nameOf(me.finalGuessId))})</div>` : ''}</div>`;
   } else vote = '<div class="info">🗳 최종 투표는 선생님이 열어 주면 여기에 나타나요.</div>';
@@ -4106,6 +4358,184 @@ async function studentAction(a, el) {
   }
 }
 
+/* ===== 4원칙 마니또 기능: 활동 체크리스트 · 관찰일지 · 마니또 알아가기 · 교사 주간 진행표 =====
+   모두 반 설정의 「기능 스위치」(cls.settings.features)로 켜고 끈다. 꺼져 있으면 화면에 나타나지 않는다. */
+const feat = k => !!(D && D.cls.settings && D.cls.settings.features && D.cls.settings.features[k]);
+const anyRec = () => !isLite() && (feat('check') || feat('obs') || feat('know'));
+const recSubs = () => [feat('check') && ['check', '✅ 오늘 체크'], feat('obs') && ['obs', '🔍 관찰일지'], feat('know') && ['know', '📝 알아가기']].filter(Boolean);
+const ckId = (sid, day) => 'ck_' + sid + '_' + (day || todayStart());
+const knId = sid => 'kn_' + sid;
+const badIn = t => { const s = D.cls.settings; return s.filterOn !== false && MN.badWord(t, String(s.filterWords || '').split(',').map(x => x.trim()).filter(Boolean)); };
+const U_ck = {};   // 체크 횟수 임시 저장(연타해도 안 빠지게): { 문서id: { 항목id: 횟수 } }
+
+/* ---------- 학생: 「📒 나의 기록」 ---------- */
+function sRec(me) {
+  const subs = recSubs(); if (!subs.length) return '<div class="card"><div class="info">선생님이 아직 이 기능을 켜지 않았어요.</div></div>';
+  if (!subs.some(x => x[0] === U.rec)) U.rec = subs[0][0];
+  const chips = subs.length > 1 ? `<div class="chips" style="margin:2px 0 6px">${subs.map(x => `<button class="chip ${U.rec === x[0] ? 'on' : ''}" data-act="recSub" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>` : '';
+  if (!me.targetStudentId) return chips + '<div class="card"><div class="warn">아직 마니또 대상이 정해지지 않았어요.</div></div>';
+  return chips + { check: sCheck, obs: sObs, know: sKnow }[U.rec](me);
+}
+
+function ckCounts(sid) {
+  const lid = ckId(sid), doc = D.logs.find(l => l.id === lid), loc = U_ck[lid] || {};
+  const o = {}; MN.CHECKS.forEach(c => { o[c.id] = loc[c.id] != null ? loc[c.id] : MN.checkCount(doc, c.id); }); return o;
+}
+function sCheck(me) {
+  const cnt = ckCounts(me.id), on = canAct();
+  const today = MN.CHECKS.reduce((n, c) => n + cnt[c.id], 0);
+  const total = D.logs.filter(l => l.type === 'check' && l.fromStudentId === me.id && l.id !== ckId(me.id)).reduce((n, l) => n + MN.checkSum(l), 0) + today;
+  const rows = MN.CHECKS.map(c => {
+    const n = cnt[c.id], dots = Array.from({ length: c.max }, (_, i) => `<span class="dot2 ${i < n ? 'on' : ''}"></span>`).join('');
+    return `<div class="ckrow ${n >= c.max ? 'full' : ''}"><div class="ckic" aria-hidden="true">${c.icon}</div><div class="cktx"><div>${esc(c.label)}</div>${c.hint ? `<div class="sub">${esc(c.hint)}</div>` : ''}</div>
+      <div class="ckctl"><div class="dots" aria-label="${n}/${c.max}">${dots}</div><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="ckMinus" data-id="${c.id}" ${on && n > 0 ? '' : 'disabled'} aria-label="한 번 줄이기">−</button><button class="btn sm pri" data-act="ckPlus" data-id="${c.id}" ${on && n < c.max ? '' : 'disabled'} aria-label="했어요">했어요</button></div></div></div>`;
+  }).join('');
+  return `<div class="card"><h2>✅ 오늘 마니또에게 한 일</h2>
+    ${on ? '' : '<div class="info">지금은 기록할 수 없어요.</div>'}
+    <div class="sub">오늘 실제로 한 만큼만 솔직하게 눌러요. 하루에 할 수 있는 횟수가 정해져 있어요. 선생님이 횟수를 볼 수 있어요.</div>
+    <div class="stats" style="margin:10px 0"><div class="stat"><b>${today}</b>오늘</div><div class="stat"><b>${total}</b>지금까지</div></div>
+    <div class="cklist">${rows}</div></div>`;
+}
+
+function sObs(me) {
+  const on = canAct(), t0 = todayStart();
+  const mine = D.logs.filter(l => l.type === 'obs' && l.fromStudentId === me.id);
+  const box = MN.PRINCIPLES.map(p => {
+    const ls = mine.filter(l => l.principle === p.id).slice().reverse(), todayN = ls.filter(l => l.createdAt >= t0).length;
+    return `<div class="card"><h2>${p.icon} ${esc(p.label)}</h2><div class="sub">${esc(p.q)}</div>
+      ${on ? `<textarea id="ob_${p.id}" class="inp" maxlength="100" data-keep placeholder="마니또를 관찰한 내용을 한 줄로 적어요" aria-label="${esc(p.label)} 관찰 내용"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn pri" data-act="obsAdd" data-id="${p.id}" ${todayN >= 5 ? 'disabled' : ''}>＋ 기록하기</button><span class="sub">오늘 ${todayN}/5줄</span></div>` : ''}
+      ${ls.length ? ls.slice(0, 6).map(l => `<div class="note" style="margin:6px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span><br>${esc(l.content)}${l.createdAt >= t0 && on ? ` <button class="btn sm danger" style="float:right" data-act="obsDel" data-id="${l.id}" aria-label="지우기">✕</button>` : ''}</div>`).join('') + (ls.length > 6 ? `<div class="sub">이전 기록 ${ls.length - 6}줄 더 있어요.</div>` : '') : '<div class="sub" style="margin-top:6px">아직 쓴 기록이 없어요.</div>'}</div>`;
+  }).join('');
+  return `<div class="info">🔒 이 일지는 <b>나와 선생님만</b> 볼 수 있어요. 친구들에게는 보이지 않아요. 본 것을 있는 그대로, 따뜻하게 적어요. 나쁜 말은 쓸 수 없어요.</div>${box}`;
+}
+
+function sKnow(me) {
+  const doc = D.logs.find(l => l.id === knId(me.id)), on = canAct(), n = MN.knowFilled(doc);
+  const f = MN.KNOW.map(q => `<label class="f" for="kn_${q.k}">${esc(q.label)}</label><input id="kn_${q.k}" class="inp" maxlength="${q.len || 30}" data-keep ${on ? '' : 'disabled'} value="${esc(doc ? doc['k_' + q.k] || '' : '')}" placeholder="${esc(q.ph || '')}">`).join('');
+  return `<div class="card"><h2>📝 내 마니또 알아가기</h2>
+    <div class="sub">마니또를 지켜보며 알게 된 것만 적어요. 모르면 비워 둬도 돼요. MBTI는 추측이어도 괜찮아요. (지금 ${n}/${MN.KNOW.length}칸 · 나와 선생님만 볼 수 있어요)</div>
+    ${f}${on ? '<button class="btn pri big" style="margin-top:12px" data-act="knowSave">💾 저장하기</button>' : ''}</div>`;
+}
+
+/* ---------- 교사: 「📒 기록」 ---------- */
+function tRecord() {
+  const sts = pupilList().sort((a, b) => a.number - b.number), t0 = todayStart();
+  const dayDocs = D.logs.filter(l => l.type === 'check');
+  const rows = sts.map(s => {
+    const mineCk = dayDocs.filter(l => l.fromStudentId === s.id), todayCk = mineCk.filter(l => l.createdAt >= t0).reduce((n, l) => n + MN.checkSum(l), 0), totCk = mineCk.reduce((n, l) => n + MN.checkSum(l), 0);
+    const ob = D.logs.filter(l => l.type === 'obs' && l.fromStudentId === s.id).length, kn = MN.knowFilled(D.logs.find(l => l.id === knId(s.id)));
+    const cell = (v, show) => show ? (v ? `<b>${v}</b>` : '<span class="sub">-</span>') : '<span class="sub">꺼짐</span>';
+    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
+  }).join('');
+  const did = f => sts.filter(f).length;
+  const stat = (n, txt) => `<div class="stat"><b>${n}</b>${txt}</div>`;
+  const ckToday = s => dayDocs.some(l => l.fromStudentId === s.id && l.createdAt >= t0 && MN.checkSum(l) > 0);
+  return `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
+    <div class="sub">학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
+    <div class="stats" style="margin-top:8px">${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
+    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
+}
+
+function recDetailHTML(s) {
+  const cks = D.logs.filter(l => l.type === 'check' && l.fromStudentId === s.id);
+  const target = s.targetStudentId ? esc(nameOf(s.targetStudentId)) : '-';
+  let h = `<h3>${esc(s.name)} 학생의 기록</h3><div class="sub">마니또 대상: ${U.reveal ? target : '<span class="blur">●●●</span>'} (상단 「비밀 보기」를 켜면 보여요)</div>`;
+  if (feat('check')) {
+    h += '<h3>✅ 체크리스트 (누적)</h3>' + (cks.length ? '<div class="scroll" style="max-height:200px"><table class="tbl"><tbody>' + MN.CHECKS.map(c => `<tr><td>${c.icon} ${esc(c.label)}</td><td><b>${cks.reduce((n, l) => n + MN.checkCount(l, c.id), 0)}</b>번</td></tr>`).join('') + '</tbody></table></div>' : '<div class="sub">아직 없어요.</div>');
+  }
+  if (feat('obs')) {
+    h += '<h3>🔍 관찰일지</h3>' + MN.PRINCIPLES.map(p => {
+      const ls = D.logs.filter(l => l.type === 'obs' && l.fromStudentId === s.id && l.principle === p.id);
+      return `<div><b>${p.icon} ${esc(p.label)}</b> <span class="sub">${ls.length}줄</span>${ls.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(l.content)}</div>`).join('')}</div>`;
+    }).join('');
+  }
+  if (feat('know')) {
+    const doc = D.logs.find(l => l.id === knId(s.id));
+    h += '<h3>📝 마니또 알아가기</h3>' + (doc ? '<table class="tbl"><tbody>' + MN.KNOW.map(q => `<tr><td>${esc(q.label)}</td><td><b>${esc(doc['k_' + q.k] || '') || '<span class="sub">-</span>'}</b></td></tr>`).join('') + '</tbody></table>' : '<div class="sub">아직 없어요.</div>');
+  }
+  return h + '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn pri" data-act="closeModal">닫기</button></div>';
+}
+
+/* ---------- 교사: 오늘의 진행 (주간 진행표) ---------- */
+function guideCardHTML() {
+  if (!feat('guide')) return '';
+  const wd = new Date().getDay(), auto = wd >= 1 && wd <= 5 ? wd - 1 : 0;
+  const i = U.gday != null ? U.gday : auto, g = MN.GUIDE[i];
+  const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+  let order = '';
+  if (g.day === '금' && hasMatching()) {
+    const cycles = MN.revealOrder(D.students);
+    order = `<h3>📺 공개 순서 (한 명이 자기 마니또를 찾으면, 그 마니또가 이어서)</h3>` + cycles.map((c, k) => `<div class="note" style="margin:4px 0">${cycles.length > 1 ? `<span class="sub">묶음 ${k + 1}</span><br>` : ''}${c.map(id => secret(id)).join(' → ')}</div>`).join('') + (cycles.length > 1 ? '<div class="sub">매칭이 여러 묶음으로 나뉘어 있어요(남녀 분리 등). 묶음마다 순서대로 진행해요.</div>' : '') + '<div class="sub">이름은 「비밀 보기」를 켜면 보여요.</div>';
+  }
+  return `<div class="card"><h2>🗓 오늘의 진행 <span class="sub">(선생님만 보는 안내 · 4원칙 마니또 5일 흐름)</span></h2>
+    <div class="chips" style="margin:4px 0 8px">${MN.GUIDE.map((x, k) => `<button class="chip ${k === i ? 'on' : ''}" data-act="gday" data-i="${k}">${x.day}요일</button>`).join('')}</div>
+    <h3>${esc(g.title)}</h3><ol class="gl">${li(g.steps)}</ol>
+    ${g.say.length ? `<div class="today">🗣 <b>이렇게 말해 보세요</b><br>${g.say.map(esc).join('<br>')}</div>` : ''}
+    ${g.tips.length ? `<div class="warn">💡 <b>선생님만 보세요</b><ul class="gl">${li(g.tips)}</ul></div>` : ''}${order}
+    <div class="sub" style="margin-top:8px">4원칙 마니또는 이종대왕 선생님의 학급운영 방식을 바탕으로 했어요.</div></div>`;
+}
+
+/* ---------- 동작 (교사·학생 공통 진입: 처리했으면 true) ---------- */
+async function recordAction(a, el) {
+  const cid = SES.classId, id = el && el.dataset.id;
+  if (SES.role === 'teacher') {
+    switch (a) {
+      case 'gday': U.gday = +el.dataset.i; render(true); return true;
+      case 'recView': { const s = stuById(id); if (s) showModal(recDetailHTML(s), true); return true; }
+      case 'preset4': {
+        await store.setClass(cid, { settings: { ...D.cls.settings, features: { check: true, obs: true, know: true, guide: true } } });
+        toast('4원칙 마니또 기능을 모두 켰어요.', 'good'); return true;
+      }
+    }
+    return false;
+  }
+  const me = stuById(SES.studentId); if (!me) return false;
+  switch (a) {
+    case 'recSub': U.rec = el.dataset.t; render(true); return true;
+    case 'ckPlus': case 'ckMinus': {
+      if (!canAct()) { toast('지금은 기록할 수 없어요.', 'bad'); return true; }
+      const c = MN.CHECKS.find(x => x.id === id); if (!c) return true;
+      const lid = ckId(me.id), cnt = ckCounts(me.id), nn = cnt[id] + (a === 'ckPlus' ? 1 : -1);
+      if (nn > c.max) { toast('오늘은 여기까지! 하루에 ' + c.max + '번까지예요.', 'bad'); return true; }
+      if (nn < 0) return true;
+      U_ck[lid] = { ...cnt, [id]: nn };
+      const doc = D.logs.find(l => l.id === lid);
+      const patch = { ['ck_' + id]: nn, createdAt: Date.now(), toStudentId: me.targetStudentId };
+      if (doc) await store.patchLog(cid, lid, patch);
+      else await store.putLog(cid, { id: lid, type: 'check', fromStudentId: me.id, day: todayStart(), isApproved: true, ...patch });
+      if (a === 'ckPlus') toast(c.icon + ' 기록했어요!', 'good');
+      render(true); return true;
+    }
+    case 'obsAdd': {
+      if (!canAct()) return true;
+      const ta = $('#ob_' + id), t = ta ? ta.value.trim() : '';
+      if (charLen(t) < 3) { toast('조금 더 자세히 적어 주세요. (3글자 이상)', 'bad'); return true; }
+      if (badIn(t)) { toast('쓸 수 없는 말이 있어요. 본 것을 따뜻하게 적어 볼까요?', 'bad'); return true; }
+      if (todayCount(l => l.type === 'obs' && l.fromStudentId === me.id && l.principle === id) >= 5) { toast('오늘은 이 칸에 5줄까지 쓸 수 있어요.', 'bad'); return true; }
+      if (D.logs.some(l => l.type === 'obs' && l.fromStudentId === me.id && l.principle === id && l.content === t && l.createdAt >= todayStart())) { toast('똑같은 내용은 또 적을 수 없어요.', 'bad'); return true; }
+      await store.putLog(cid, { id: MNS.uid(), type: 'obs', principle: id, fromStudentId: me.id, toStudentId: me.targetStudentId, content: t, isApproved: true, createdAt: Date.now() });
+      ta.value = ''; toast('🔍 기록했어요!', 'good'); render(true); return true;
+    }
+    case 'obsDel': {
+      const l = D.logs.find(x => x.id === id && x.type === 'obs' && x.fromStudentId === me.id);
+      if (l && l.createdAt >= todayStart()) { await store.delLog(cid, id); render(true); }
+      return true;
+    }
+    case 'knowSave': {
+      if (!canAct()) return true;
+      const vals = {}; let bad = false;
+      MN.KNOW.forEach(q => { const v = ($('#kn_' + q.k).value || '').trim().slice(0, q.len || 30); vals['k_' + q.k] = v; if (v && badIn(v)) bad = true; });
+      if (bad) { toast('쓸 수 없는 말이 있어요. 따뜻한 말로 바꿔 주세요.', 'bad'); return true; }
+      const lid = knId(me.id), doc = D.logs.find(l => l.id === lid), patch = { ...vals, toStudentId: me.targetStudentId, createdAt: Date.now() };
+      if (doc) await store.patchLog(cid, lid, patch);
+      else await store.putLog(cid, { id: lid, type: 'know', fromStudentId: me.id, isApproved: true, ...patch });
+      toast('📝 저장했어요!', 'good'); render(true); return true;
+    }
+  }
+  return false;
+}
+
 /* ===== 최종 공개 피날레 (TV 미러링용) ===== */
 function confetti(n) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -4131,10 +4561,10 @@ function finaleView() {
 }
 
 function finaleStep1() {
-  const act = activeList(), got = act.filter(s => s.finalGuessId).length;
+  const act = pupilList(), got = act.filter(s => s.finalGuessId).length;
   return `<h1>🕵 최종 추리 현황</h1><div style="text-align:center;font-size:26px;font-weight:800;margin-bottom:12px">${got} / ${act.length} 명이 제출했어요</div>
   ${D.cls.status === 'active' ? '<div class="warn" style="max-width:640px;margin:8px auto">아직 최종 투표가 열리지 않았어요. <button class="btn sm pri" data-act="setStatus" data-s="voting">🗳 투표 열기</button></div>' : ''}
-  <div class="sgrid">${act.map(s => `<div class="sbox ${s.finalGuessId ? 'done' : ''}"><small>${s.number}번</small>${esc(s.name)}<small>${s.finalGuessId ? '✅ 제출 완료' : '⏳ 고민 중…'}</small></div>`).join('')}</div>
+  <div class="sgrid">${act.map(s => `<div class="sbox ${s.finalGuessId ? 'done' : ''}"><small>${numTxt(s)}</small>${esc(s.name)}<small>${s.finalGuessId ? '✅ 제출 완료' : '⏳ 고민 중…'}</small></div>`).join('')}</div>
   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" data-act="fstep" data-s="2">다음: 마니또 공개 ▶</button></div>`;
 }
 
@@ -4164,7 +4594,7 @@ function finaleStep2() {
   }
   const r = list[U.fi];
   return head + `<div class="row" style="justify-content:center"><button class="btn" data-act="fprev" ${U.fi === 0 ? 'disabled' : ''}>◀ 이전</button><b style="font-size:22px">${U.fi + 1} / ${n}</b><button class="btn" data-act="fnext" ${U.fi === n - 1 ? 'disabled' : ''}>다음 ▶</button></div>
-  <div class="stage"><div class="flip ${U.flipped[r.id] ? 'on' : ''}" id="bigflip" style="min-height:min(62vh,520px)" data-act="fflip" data-id="${r.id}"><div class="face front"><div class="sub" style="color:#fff">${r.number}번</div><div class="q">${esc(r.name)}</div><div style="font-size:26px;margin-top:8px">의 마니또는 누구일까요?</div><div style="margin-top:14px;font-size:22px">👆 눌러서 공개!</div></div><div class="face back">${backHTML(r, true)}</div></div></div>
+  <div class="stage"><div class="flip ${U.flipped[r.id] ? 'on' : ''}" id="bigflip" style="min-height:min(62vh,520px)" data-act="fflip" data-id="${r.id}"><div class="face front"><div class="sub" style="color:#fff">${numTxt(r)}</div><div class="q">${esc(r.name)}</div><div style="font-size:26px;margin-top:8px">의 마니또는 누구일까요?</div><div style="margin-top:14px;font-size:22px">👆 눌러서 공개!</div></div><div class="face back">${backHTML(r, true)}</div></div></div>
   ${U.fi === n - 1 ? '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="fstep" data-s="3">다음: 시상식 ▶</button></div>' : ''}`;
 }
 
@@ -4172,7 +4602,7 @@ function finaleStep3() {
   const A = MN.awards(D), lite = isLite();
   const names = o => o.list.length ? o.list.map(id => esc(nameOf(id))).join(', ') : '해당자 없음';
   const card = (tr, title, o, desc, empty) => `<div class="award"><div class="tr">${tr}</div><h2>${title}</h2><div class="win">${lite && empty ? '풀 모드에서 시상해요' : names(o)}</div><div class="sub" style="margin-top:6px">${lite && empty ? '' : desc}</div></div>`;
-  const rank = activeList().map(s => ({ s, c: A.counts[s.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
+  const rank = pupilList().map(s => ({ s, c: A.counts[s.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
   return `<h1>🏆 마니또 시상식</h1><div class="awards">
     ${card('👼', '최다 활동상 · 천사상', A.angel, A.angel.max ? A.angel.max + '번의 마음을 전했어요' : '', false)}
     ${card('🕵️', '최고 추리상 · 명탐정상', A.detective, A.detective.max ? A.detective.max + '점 (정답 3점 + 맞힌 제보 1점)' : '', true)}
@@ -4207,7 +4637,14 @@ async function dispatch(a, el) {
     case 'cfYes': { const r = window.__cf; closeModal(); r && r(true); return; }
     case 'cfNo': { const r = window.__cf; closeModal(); r && r(false); return; }
     case 'closeModal': closeModal(); return;
-    case 'logout': case 'home': leave(); return;
+    case 'logout': case 'home': if (SES && SES.role === 'teacher' && !SES.demo) forgetDevice(SES.classId); leave(); return;
+    case 'switchFriend': {
+      if (!await askConfirm('다른 친구로 바꿀까요?', '이 태블릿에 저장된 내 로그인이 지워져요. 다시 들어올 때는 반 코드·번호·비밀번호가 필요해요.', '바꾸기', true)) return;
+      forgetDevice(SES && SES.classId); leave(); return;
+    }
+    case 'openRoom': return openRoom(el.dataset.id);
+    case 'lockOpen': return lockOpen(el.dataset.id);
+    case 'dropRoom': lss('mn_rooms', myRooms().filter(x => x.id !== el.dataset.id)); forgetDevice(el.dataset.id); render(true); return;
     case 'studentLogin': return doStudentLogin();
     case 'teacherLogin': return doTeacherLogin();
     case 'openCreate': U.creating = true; render(true); return;
@@ -4219,6 +4656,7 @@ async function dispatch(a, el) {
     case 'demoStudent': U.stab = 'my'; return enterClass({ role: 'student', classId: 'DEMO', store: 'local', studentId: el.dataset.id, demo: true });
   }
   if (!SES || !D) return;
+  if (await recordAction(a, el)) return;
   if (SES.role === 'teacher') { if (U.finale && finaleAction(a, el)) return; return teacherAction(a, el); }
   if (SES.role === 'student') return studentAction(a, el);
 }
@@ -4232,6 +4670,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
+  if (e.target.id === 'lkPin') { const b = $('[data-act=lockOpen]'); if (b) lockOpen(b.dataset.id); }
   if (e.target.id === 'jPin') doStudentLogin();
   else if (e.target.id === 'tPin') doTeacherLogin();
 });
@@ -4240,7 +4679,10 @@ document.addEventListener('change', e => {
   if (t.name === 'mm') U.mm = t.value;
   if (t.id === 'mSplit') U.mSplit = t.checked;
   if (t.classList && t.classList.contains('selchk')) { U.sel = U.sel || {}; if (t.checked) U.sel[t.dataset.id] = true; else delete U.sel[t.dataset.id]; render(true); }
-  if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.forEach(x => { U.sel[x.id] = true; }); render(true); }
+  if (/^f(Check|Obs|Know|Guide)$/.test(t.id) && SES && SES.role === 'teacher' && D) {
+    store.setClass(SES.classId, { settings: { ...D.cls.settings, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } }).then(() => toast('저장했어요.', 'good'));
+  }
+  if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.filter(x => !x.isTeacher).forEach(x => { U.sel[x.id] = true; }); render(true); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'jCode') U.joinCode = e.target.value.toUpperCase();
@@ -4251,6 +4693,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal'
 (function start() {
   const qc = new URLSearchParams(location.search).get('c');
   if (qc) U.joinCode = qc.toUpperCase().slice(0, 8);
+  // 다른 반의 QR로 들어왔다면 저장된 자동 로그인은 쓰지 않고 입장 화면을 보여 줘요
+  if (qc && SES && SES.classId !== U.joinCode) setSes(null);
   if (SES && SES.classId) enterClass(SES); else render(true);
   if (window.BWJ) BWJ.init({ game: '우리 반 비밀 천사: 마니또', ver: 'v0.1' });
 })();

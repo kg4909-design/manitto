@@ -23,10 +23,10 @@ function finaleView() {
 }
 
 function finaleStep1() {
-  const act = activeList(), got = act.filter(s => s.finalGuessId).length;
+  const act = pupilList(), got = act.filter(s => s.finalGuessId).length;
   return `<h1>🕵 최종 추리 현황</h1><div style="text-align:center;font-size:26px;font-weight:800;margin-bottom:12px">${got} / ${act.length} 명이 제출했어요</div>
   ${D.cls.status === 'active' ? '<div class="warn" style="max-width:640px;margin:8px auto">아직 최종 투표가 열리지 않았어요. <button class="btn sm pri" data-act="setStatus" data-s="voting">🗳 투표 열기</button></div>' : ''}
-  <div class="sgrid">${act.map(s => `<div class="sbox ${s.finalGuessId ? 'done' : ''}"><small>${s.number}번</small>${esc(s.name)}<small>${s.finalGuessId ? '✅ 제출 완료' : '⏳ 고민 중…'}</small></div>`).join('')}</div>
+  <div class="sgrid">${act.map(s => `<div class="sbox ${s.finalGuessId ? 'done' : ''}"><small>${numTxt(s)}</small>${esc(s.name)}<small>${s.finalGuessId ? '✅ 제출 완료' : '⏳ 고민 중…'}</small></div>`).join('')}</div>
   <div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" data-act="fstep" data-s="2">다음: 마니또 공개 ▶</button></div>`;
 }
 
@@ -56,7 +56,7 @@ function finaleStep2() {
   }
   const r = list[U.fi];
   return head + `<div class="row" style="justify-content:center"><button class="btn" data-act="fprev" ${U.fi === 0 ? 'disabled' : ''}>◀ 이전</button><b style="font-size:22px">${U.fi + 1} / ${n}</b><button class="btn" data-act="fnext" ${U.fi === n - 1 ? 'disabled' : ''}>다음 ▶</button></div>
-  <div class="stage"><div class="flip ${U.flipped[r.id] ? 'on' : ''}" id="bigflip" style="min-height:min(62vh,520px)" data-act="fflip" data-id="${r.id}"><div class="face front"><div class="sub" style="color:#fff">${r.number}번</div><div class="q">${esc(r.name)}</div><div style="font-size:26px;margin-top:8px">의 마니또는 누구일까요?</div><div style="margin-top:14px;font-size:22px">👆 눌러서 공개!</div></div><div class="face back">${backHTML(r, true)}</div></div></div>
+  <div class="stage"><div class="flip ${U.flipped[r.id] ? 'on' : ''}" id="bigflip" style="min-height:min(62vh,520px)" data-act="fflip" data-id="${r.id}"><div class="face front"><div class="sub" style="color:#fff">${numTxt(r)}</div><div class="q">${esc(r.name)}</div><div style="font-size:26px;margin-top:8px">의 마니또는 누구일까요?</div><div style="margin-top:14px;font-size:22px">👆 눌러서 공개!</div></div><div class="face back">${backHTML(r, true)}</div></div></div>
   ${U.fi === n - 1 ? '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn pri" data-act="fstep" data-s="3">다음: 시상식 ▶</button></div>' : ''}`;
 }
 
@@ -64,7 +64,7 @@ function finaleStep3() {
   const A = MN.awards(D), lite = isLite();
   const names = o => o.list.length ? o.list.map(id => esc(nameOf(id))).join(', ') : '해당자 없음';
   const card = (tr, title, o, desc, empty) => `<div class="award"><div class="tr">${tr}</div><h2>${title}</h2><div class="win">${lite && empty ? '풀 모드에서 시상해요' : names(o)}</div><div class="sub" style="margin-top:6px">${lite && empty ? '' : desc}</div></div>`;
-  const rank = activeList().map(s => ({ s, c: A.counts[s.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
+  const rank = pupilList().map(s => ({ s, c: A.counts[s.id] || 0 })).sort((a, b) => b.c - a.c).slice(0, 5);
   return `<h1>🏆 마니또 시상식</h1><div class="awards">
     ${card('👼', '최다 활동상 · 천사상', A.angel, A.angel.max ? A.angel.max + '번의 마음을 전했어요' : '', false)}
     ${card('🕵️', '최고 추리상 · 명탐정상', A.detective, A.detective.max ? A.detective.max + '점 (정답 3점 + 맞힌 제보 1점)' : '', true)}

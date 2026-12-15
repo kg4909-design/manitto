@@ -8,8 +8,32 @@ const FB_CFG = (window.MANITTO_FIREBASE && window.MANITTO_FIREBASE.apiKey) ? win
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종 투표', revealed: '공개 완료' };
 
-let SES = null;
+/* ---------- 이 기기에 로그인 기억하기 (교사 PC·학생 태블릿) ----------
+   mn_dev  = 마지막으로 열어 둔 방(다음에 열면 자동으로 들어감)
+   mn_rooms = 선생님이 열어 본 방 목록(「내 반」 바로가기, 방을 삭제하면 사라짐) */
+function lsj(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lss(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const myRooms = () => { const r = lsj('mn_rooms'); return Array.isArray(r) ? r.filter(x => x && x.id) : []; };
+function rememberDevice(ses, cls) {
+  if (!ses || ses.demo || ses.role === 'demo' || !cls) return;
+  if (ses.role === 'teacher') {
+    const lock = !!(cls.settings && cls.settings.pinLock), rooms = myRooms().filter(x => x.id !== ses.classId);
+    rooms.unshift({ id: ses.classId, store: ses.store, name: cls.name, lock });
+    lss('mn_rooms', rooms.slice(0, 12));
+    const d = lsj('mn_dev');
+    if (lock) { if (d && d.role === 'teacher' && d.classId === ses.classId) lss('mn_dev', null); }
+    else lss('mn_dev', { role: 'teacher', classId: ses.classId, store: ses.store });
+  } else if (ses.role === 'student') {
+    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '' });
+  }
+}
+function forgetDevice(classId, dropRoom) {
+  const d = lsj('mn_dev'); if (d && (!classId || d.classId === classId)) lss('mn_dev', null);
+  if (dropRoom && classId) lss('mn_rooms', myRooms().filter(x => x.id !== classId));
+}
+let SES = null, SES_FROM_DEVICE = false;
 try { SES = JSON.parse(sessionStorage.getItem('mn_ses')); } catch (e) { SES = null; }
+if (!SES) { const d = lsj('mn_dev'); if (d && d.classId && (d.role === 'teacher' || d.role === 'student')) { SES = d; SES_FROM_DEVICE = true; } }
 function setSes(s) { SES = s; try { if (s) sessionStorage.setItem('mn_ses', JSON.stringify(s)); else sessionStorage.removeItem('mn_ses'); } catch (e) {} }
 
 let store = null, unsub = null, D = null;
@@ -33,6 +57,9 @@ const stuById = id => (D && D.students.find(s => s.id === id)) || null;
 const nameOf = id => { const s = stuById(id); return s ? s.name : '?'; };
 const secret = id => U.reveal ? esc(nameOf(id)) : '<span class="blur">●●●</span>';
 const activeList = () => D.students.filter(s => s.isActive !== false);
+const teacherRec = () => (D && D.students.find(s => s.isTeacher)) || null;           // 「선생님도 참여」 칸
+const pupilList = () => activeList().filter(s => !s.isTeacher);                     // 학생만
+const numTxt = s => s.isTeacher ? '선생님' : s.number + '번';
 const isLite = () => D && D.cls.mode === 'lite';
 const hasMatching = () => D && D.students.some(s => s.isActive !== false && s.targetStudentId);
 const myGiver = id => MN.giverOf(D.students, id);
@@ -124,7 +151,7 @@ function topBar() {
   const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
   return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span><span class="sp"></span><span class="sub">' + who + '</span>' +
     (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
-    '<button class="btn sm" data-act="logout">나가기</button></div>';
+    (SES.role === 'student' && !SES.demo ? '<button class="btn sm" data-act="switchFriend">🔄 다른 친구로 바꾸기</button>' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
 }
 
 /* ---------- 입장/퇴장 ---------- */
@@ -137,8 +164,14 @@ async function enterClass(ses) {
   render(true);
   unsub = store.subscribe(ses.classId, st => {
     D = st;
-    if (!st) { toast('반을 찾을 수 없어요. (삭제되었을 수 있어요)', 'bad'); leave(); return; }
-    if (SES && SES.role === 'student' && !stuById(SES.studentId)) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); leave(); return; }
+    if (!st) { toast('반을 찾을 수 없어요. (삭제되었을 수 있어요)', 'bad'); forgetDevice(ses.classId, true); leave(); return; }
+    if (SES && SES.role === 'student') {
+      const me = stuById(SES.studentId);
+      if (!me) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
+      if (SES.pin && me.pin !== SES.pin) { toast('비밀번호가 바뀌었어요. 새 비밀번호로 다시 들어와 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
+      if (me.isActive === false && SES.fromDevice) { /* 빠짐 상태여도 화면은 그대로 두고 안내만 */ }
+    }
+    if (SES && !SES.demo) rememberDevice(SES, st.cls);
     render();
   });
 }
@@ -156,6 +189,7 @@ function homeView() {
   const cloud = FB_CFG ? '<span class="pill g">☁ 클라우드 연결됨</span>' : '<span class="pill y">💾 이 기기 저장 모드</span>';
   return `<div class="hero"><div class="big">🧚</div><h1>우리 반 비밀 천사<br>마니또</h1><div class="sub">몰래 배려하고, 추리하고, 마지막에 깜짝 공개! ${cloud}</div></div>
   ${U.creating ? createForm() : ''}
+  ${myRoomsHTML()}
   <div class="homegrid">
    <div class="card"><h2>🧒 학생 입장</h2>
      <label class="f" for="jCode">반 코드</label><input id="jCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="선생님이 알려준 코드" value="${esc(U.joinCode)}">
@@ -168,7 +202,32 @@ function homeView() {
      <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="teacherLogin">입장</button><button class="btn teal grow" data-act="openCreate">＋ 새 반 만들기</button></div></div>
    <div class="card"><h2>🎮 데모 체험</h2><p class="sub">학생 10명이 미리 들어 있는 연습 반이에요. 선생님 화면과 학생 화면을 번갈아 체험해 보세요. (이 기기에만 저장돼요)</p>
      <button class="btn blue big" data-act="startDemo">데모 시작하기</button></div>
-  </div>`;
+  </div>
+  <div class="fontcredit">글꼴: 경기천년제목 © 경기도 · SIL Open Font License</div>`;
+}
+
+function myRoomsHTML() {
+  const rooms = myRooms(); if (!rooms.length) return '';
+  return `<div class="card rooms"><h2>📚 내 반</h2><div class="sub">이 컴퓨터에서 연 반이에요. 누르면 바로 열려요.</div>
+   <div class="roomlist">${rooms.map(r => `<div class="room"><button class="btn pri grow" data-act="openRoom" data-id="${esc(r.id)}">${r.lock ? '🔒 ' : ''}${esc(r.name || r.id)} <span class="sub">(${esc(r.id)})</span></button><button class="btn sm" data-act="dropRoom" data-id="${esc(r.id)}" title="목록에서만 지우기(반 데이터는 그대로)" aria-label="목록에서 지우기">✕</button></div>`).join('')}</div></div>`;
+}
+async function openRoom(id) {
+  const r = myRooms().find(x => x.id === id); if (!r) return;
+  if (r.lock) {
+    showModal(`<h3>🔒 ${esc(r.name || r.id)}</h3><p class="sub">이 반은 PIN을 알아야 열려요.</p><input id="lkPin" class="inp pinbox" inputmode="numeric" type="password" maxlength="8" autocomplete="off" aria-label="선생님 PIN"><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="lockOpen" data-id="${esc(id)}">열기</button></div>`);
+    setTimeout(() => { const i = $('#lkPin'); if (i) i.focus(); }, 50);
+    return;
+  }
+  U.tab = 'dash'; await enterClass({ role: 'teacher', classId: r.id, store: r.store });
+}
+async function lockOpen(id) {
+  if (lockedMsg()) return;
+  const r = myRooms().find(x => x.id === id); if (!r) return;
+  const pin = ($('#lkPin') || {}).value || '';
+  const st = await getStore(r.store), cls = await st.getClass(r.id);
+  if (!cls) { toast('반을 찾을 수 없어요.', 'bad'); forgetDevice(r.id, true); closeModal(); return render(true); }
+  if (await hashPin(r.id, pin.trim()) !== cls.teacherPinHash) { failLock(); return toast('PIN이 맞지 않아요.', 'bad'); }
+  loginFails.n = 0; closeModal(); U.tab = 'dash'; await enterClass({ role: 'teacher', classId: r.id, store: r.store });
 }
 
 function createForm() {
@@ -184,6 +243,7 @@ function createForm() {
     <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 시험용 (다른 기기에서 접속 불가)</span></label></div>`
       : `<div class="warn">☁ Firebase가 아직 연결되지 않아 <b>이 기기에만</b> 저장돼요. 학생이 각자 태블릿으로 들어오려면 README의 「Firebase 연결」을 먼저 해 주세요.</div>`}
    <label class="f" for="cPin">선생님 PIN (숫자 4~8자리)</label><input id="cPin" class="inp pinbox" inputmode="numeric" maxlength="8" type="password" autocomplete="new-password" data-keep>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="cLock" data-keep> <span>🔒 열 때마다 PIN 묻기 <span class="sub">(여러 사람이 쓰는 컴퓨터라면 켜세요. 끄면 이 컴퓨터에서는 자동으로 열려요)</span></span></label>
    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeCreate">취소</button><button class="btn pri" data-act="createClass">반 만들기</button></div></div>`;
 }
 
@@ -216,7 +276,7 @@ async function doStudentLogin() {
   if (s.isActive === false) return toast('지금은 참여하지 않는 상태예요. 선생님께 물어보세요.', 'bad');
   loginFails.n = 0;
   U.stab = 'my';
-  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id });
+  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id, pin: s.pin });
 }
 
 async function doTeacherLogin() {
@@ -242,7 +302,7 @@ async function doCreateClass() {
   try { do { code = newCode(); tries++; } while (await st.getClass(code) && tries < 10); }
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
   const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: await hashPin(code, pin), dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3 } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3, pinLock: !!($('#cLock') && $('#cLock').checked) } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });
@@ -256,7 +316,7 @@ async function startDemo() {
   await st.deleteClass('DEMO').catch(() => {});
   const now = Date.now();
   const cls = { id: 'DEMO', name: '데모 반 (4학년 1반)', mode: 'full', joinCode: 'DEMO', status: 'active', createdAt: now - 6 * DAY, activatedAt: now - 6 * DAY, teacherPinHash: await hashPin('DEMO', '0000'), dailyMission: { text: '오늘은 친구 이름을 불러 주며 인사하기', date: MN.startOfDay(now) },
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: true, yellowDays: 2, redDays: 3 } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: true, yellowDays: 2, redDays: 3, features: { check: true, obs: true, know: true, guide: true } } };
   const students = DEMO_NAMES.map((n, i) => ({ id: 'd' + (i + 1), number: i + 1, name: n, gender: i % 2 ? '여' : '남', pin: '1234', targetStudentId: null, isActive: true, deductionNotes: {}, finalGuessId: null }));
   const m = MN.makeMatching(students, [], { method: 'circle' });
   students.forEach(s => { s.targetStudentId = m.map[s.id]; });
@@ -272,6 +332,14 @@ async function startDemo() {
       st.putLog('DEMO', { id: 'dl' + (k++), type: 'mission', fromStudentId: g.id, toStudentId: g.targetStudentId, content: memos[(i + c) % memos.length], missionTitle: titles[(i * 3 + c) % titles.length], isApproved: true, createdAt: t });
     }
   });
+  const t0 = MN.startOfDay(now);   // 4원칙 기능 예시 기록
+  [[0, { hello: 2, help: 1, smile: 2 }], [1, { hello: 1, talk: 2 }], [2, { clap: 1 }], [7, { hello: 2, talk: 2, help: 2, yield: 1, praise: 2 }]].forEach(([i, c]) => {
+    const o = { id: 'ck_' + students[i].id + '_' + t0, type: 'check', fromStudentId: students[i].id, toStudentId: students[i].targetStudentId, day: t0, isApproved: true, createdAt: now - 3600e3 };
+    Object.keys(c).forEach(k => { o['ck_' + k] = c[k]; }); st.putLog('DEMO', o);
+  });
+  st.putLog('DEMO', { id: 'do1', type: 'obs', principle: 'hand', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '수업 시간에 손을 들고 차분하게 발표했어요', isApproved: true, createdAt: now - 7200e3 });
+  st.putLog('DEMO', { id: 'do2', type: 'obs', principle: 'quiet', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '8시 20분쯤 와서 조용히 책을 읽어요', isApproved: true, createdAt: now - 7000e3 });
+  st.putLog('DEMO', { id: 'kn_' + students[0].id, type: 'know', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, isApproved: true, createdAt: now - 3000e3, k_birthday: '3월 5일', k_good: '늘 웃어 줘서 분위기가 좋아져요', k_s1: '친절해요', k_s2: '그림을 잘 그려요', k_mbti: 'ENFP', k_food: '떡볶이', k_color: '하늘색' });
   const giver = id => students.find(s => s.targetStudentId === id);
   st.putLog('DEMO', { id: 'dn1', type: 'note', fromStudentId: students[7].id, toStudentId: students[7].targetStudentId, content: '요즘 발표 정말 멋졌어! 응원해 💛', isApproved: true, createdAt: now - 0.3 * DAY });
   st.putLog('DEMO', { id: 'dn2', type: 'note', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '그림 그릴 때 집중하는 모습이 멋져', isApproved: false, createdAt: now - 0.1 * DAY });

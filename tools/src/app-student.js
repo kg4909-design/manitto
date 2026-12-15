@@ -11,8 +11,8 @@ const canAct = () => D.cls.status === 'active' || D.cls.status === 'voting';
 function studentView() {
   const me = stuById(SES.studentId);
   const nudge = latestNudge(me);
-  const tabs = STABS.map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
-  const body = { my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce }[U.stab](me);
+  const tabs = (anyRec() ? STABS.concat([['rec', '📒 나의 기록']]) : STABS).map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
+  const body = ({ my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce, rec: sRec }[U.stab] || sMy)(me);
   return `<div class="tabs">${tabs}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
 }
 
@@ -131,7 +131,7 @@ function sReport(me) {
   const friends = activeList().filter(s => s.id !== me.id);
   const mine = D.logs.filter(l => l.type === 'report' && l.fromStudentId === me.id).reverse();
   return `<div class="card"><h2>⭐ 마니또 제보하기</h2><div class="sub">오늘 나에게 친절했던 친구를 기록해 두면, 마지막 날 진짜 마니또와 비교하는 재미가 있어요!</div>
-    ${canAct() ? `<label class="f" for="rF">누가 친절했나요?</label><select id="rF" class="inp" data-keep>${friends.map(s => `<option value="${s.id}">${s.number}번 ${esc(s.name)}</option>`).join('')}</select>
+    ${canAct() ? `<label class="f" for="rF">누가 친절했나요?</label><select id="rF" class="inp" data-keep>${friends.map(s => `<option value="${s.id}">${numTxt(s)} ${esc(s.name)}</option>`).join('')}</select>
     <label class="f" for="rM">어떤 일이었나요? (선택)</label><input id="rM" class="inp" maxlength="40" data-keep placeholder="예: 연필을 빌려줬어요">
     <button class="btn pri" style="margin-top:8px" data-act="reportFriend">⭐ 제보하기</button>` : '<div class="info">지금은 제보할 수 없어요.</div>'}
     <h3>내 제보</h3>${mine.filter(l => l.reportKind === 'friend').length ? mine.filter(l => l.reportKind === 'friend').map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(nameOf(l.toStudentId))}${l.content ? ' — ' + esc(l.content) : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>'}</div>
@@ -144,7 +144,7 @@ function sDeduce(me) {
   const st = D.cls.status;
   const cards = friends.map(s => {
     const n = notes[s.id] || {}, k = n.status || '', d = DSTATE[k];
-    return `<div class="dcard ${k}" data-act="dcard" data-id="${s.id}"><button class="memo" data-act="dmemo" data-id="${s.id}" aria-label="메모">📝</button><span class="no">${s.number}번</span><span class="st">${d[0]}</span>${esc(s.name)}${n.memo ? `<div class="mm">${esc(n.memo)}</div>` : ''}</div>`;
+    return `<div class="dcard ${k}" data-act="dcard" data-id="${s.id}"><button class="memo" data-act="dmemo" data-id="${s.id}" aria-label="메모">📝</button><span class="no">${numTxt(s)}</span><span class="st">${d[0]}</span>${esc(s.name)}${n.memo ? `<div class="mm">${esc(n.memo)}</div>` : ''}</div>`;
   }).join('');
   let vote = '';
   if (st === 'voting' || st === 'revealed') {
@@ -152,7 +152,7 @@ function sDeduce(me) {
     const sorted = friends.slice().sort((a, b) => rank[(notes[a.id] || {}).status || ''] - rank[(notes[b.id] || {}).status || ''] || a.number - b.number);
     const sel = U.voteSel != null ? U.voteSel : me.finalGuessId;
     vote = `<div class="card"><h2>🗳 최종 투표</h2><div class="sub">내 마니또는 누구일까요? 한 명을 골라요. ⭐ 표시한 친구가 먼저 나와요.</div>
-      ${sorted.map(s => { const k = (notes[s.id] || {}).status || ''; return `<button class="vote ${sel === s.id ? 'on' : ''}" ${st === 'revealed' ? 'disabled' : ''} data-act="voteSel" data-id="${s.id}">${DSTATE[k][0] || '👤'} ${s.number}번 ${esc(s.name)} ${k === 'star' ? '<span class="pill r">내 추천</span>' : ''}</button>`; }).join('')}
+      ${sorted.map(s => { const k = (notes[s.id] || {}).status || ''; return `<button class="vote ${sel === s.id ? 'on' : ''}" ${st === 'revealed' ? 'disabled' : ''} data-act="voteSel" data-id="${s.id}">${DSTATE[k][0] || '👤'} ${numTxt(s)} ${esc(s.name)} ${k === 'star' ? '<span class="pill r">내 추천</span>' : ''}</button>`; }).join('')}
       ${st === 'voting' ? `<button class="btn pri big" style="margin-top:8px" data-act="submitVote" ${sel ? '' : 'disabled'}>${me.finalGuessId ? '다시 제출하기' : '이 친구로 결정!'}</button>` : ''}
       ${me.finalGuessId ? `<div class="ok" style="margin-top:8px">✅ 제출했어요. (지금: ${esc(nameOf(me.finalGuessId))})</div>` : ''}</div>`;
   } else vote = '<div class="info">🗳 최종 투표는 선생님이 열어 주면 여기에 나타나요.</div>';

@@ -5,10 +5,17 @@ function pendingNotes() { return D.logs.filter(l => l.type === 'note' && l.isApp
 
 function teacherView() {
   const pn = pendingNotes().length;
-  const tabs = TTABS.map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
+  const tabs = (anyRec() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
   const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>`;
-  const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings }[U.tab]();
+  if (U.tab === 'record' && !anyRec()) U.tab = 'dash';
+  const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings, record: tRecord }[U.tab]();
   return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${eye}</div>${U.reveal ? '<div class="warn">⚠ 지금 마니또 정보가 화면에 보여요. TV·빔프로젝터에 화면을 띄운 중이면 「비밀 가리기」를 눌러 주세요.</div>' : ''}${body}`;
+}
+
+/* ---------- 선생님도 참여 ---------- */
+function teacherCardHTML() {
+  const t = teacherRec(); if (!t) return '';
+  return `<div class="card"><h2>🧑‍🏫 ${esc(t.name)}도 마니또에 참여해요</h2>${t.targetStudentId ? holdCardHTML(t.targetStudentId, 't') : '<div class="info">매칭을 하면 여기에 선생님이 몰래 챙길 학생이 나와요.</div>'}</div>`;
 }
 
 /* ---------- 현황 ---------- */
@@ -34,6 +41,7 @@ function tDash() {
       <div class="sub" style="margin-top:6px">학생이 태블릿 카메라로 QR을 찍으면 우리 반 입장 화면이 열리고 반 코드가 자동으로 채워져요. 번호와 비밀번호는 학생이 직접 넣어요.</div>`}
     <div class="row" style="margin-top:12px">${prev ? `<button class="btn sm" data-act="setStatus" data-s="${prev}">↩ 이전 단계</button>` : ''}${next ? `<button class="btn pri" data-act="setStatus" data-s="${next[0]}">${next[1]}</button>` : ''}</div>
     ${noMatch && c.status === 'setup' ? '<div class="warn">아직 마니또 매칭이 없어요. 「👥 명단·매칭」 탭에서 학생 명단을 넣고 뽑기를 해 주세요.</div>' : ''}</div>
+  ${guideCardHTML()}${teacherCardHTML()}
   <div class="card"><h2>🚦 신호등 모니터링</h2>
     <div class="stats"><div class="stat"><span class="sig green"></span><b>${cnt('green')}</b>활발</div><div class="stat"><span class="sig yellow"></span><b>${cnt('yellow')}</b>주의</div><div class="stat"><span class="sig red"></span><b>${cnt('red')}</b>위험</div></div>
     <div class="sub" style="margin:8px 0">🟢 최근 ${D.cls.settings.yellowDays}일 안에 활동 · 🟡 ${D.cls.settings.yellowDays}일 이상 활동 없음 · 🔴 ${D.cls.settings.redDays}일 이상 무응답 또는 받는 친구가 「받은 게 없어요」를 보냄 (설정에서 바꿀 수 있어요)</div>
@@ -45,15 +53,16 @@ function tDash() {
 
 /* ---------- 명단 · 매칭 ---------- */
 function tRoster() {
-  const sts = D.students;
+  const sts = D.students.filter(s => !s.isTeacher), tch = teacherRec();
   const selN = sts.filter(s => U.sel && U.sel[s.id]).length;
-  const rows = sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
+  const tRow = !tch ? '' : `<tr><td></td><td>—</td><td><b>${esc(tch.name)}</b> <span class="pill b">선생님</span></td><td>${esc(tch.gender || '-')}</td><td>-</td><td>${tch.targetStudentId ? '→ ' + secret(tch.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td><td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${tch.id}">✏</button></div></td></tr>`;
+  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
     <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button><button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
-  const act = activeList();
-  const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.number}번 ${esc(s.name)}</option>`).join('');
+  const actAll = activeList(), act = actAll.filter(s => !s.isTeacher);
+  const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${numTxt(s)} ${esc(s.name)}</option>`).join('');
   const bl = D.blacklists.map(b => `<div class="row sp" style="padding:4px 0;border-bottom:1px solid #f3e6d2"><span>${esc(nameOf(b.fromStudentId))} ✕→ ${esc(nameOf(b.toStudentId))} <span class="sub">(뽑지 않음)</span></span><button class="btn sm danger" data-act="delBL" data-id="${b.id}">삭제</button></div>`).join('');
   const issues = U.showCheck ? MN.validate(D.students, D.blacklists) : null;
-  const noTarget = act.filter(s => !s.targetStudentId);
+  const noTarget = actAll.filter(s => !s.targetStudentId);
   return `<div class="card"><h2>1️⃣ 학생 명단</h2>
     <div class="sub">학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
     <textarea id="rosterTx" class="inp" data-keep placeholder="1	가온	남&#10;2	나래	여&#10;3 다솜 여 4821"></textarea>
@@ -68,6 +77,11 @@ function tRoster() {
     <label class="chk"><input type="checkbox" id="blBoth" checked data-keep> 서로 모두 금지 (B도 A를 뽑지 않음)</label>
     <button class="btn" data-act="addBL">＋ 조건 추가</button>` : '<div class="sub">명단에 2명 이상 있어야 해요.</div>'}
     <div style="margin-top:8px">${bl || '<div class="sub">등록된 조건이 없어요.</div>'}</div></div>
+  <div class="card"><h2>🧑‍🏫 선생님도 마니또에 참여</h2>
+    ${tch ? `<div class="ok">선생님(<b>${esc(tch.name)}</b>)도 참여 중이에요. 선생님도 챙길 학생을 한 명 받고, 선생님을 뽑은 학생은 선생님을 챙겨요.</div><button class="btn sm danger" data-act="teacherLeave">참여 끄기</button>`
+      : `<div class="sub">켜면 명단에 「선생님」 칸이 생겨요. 선생님도 몰래 챙길 학생을 한 명 받고, 어떤 학생은 선생님을 챙겨요. (선생님은 신호등·시상에는 들어가지 않아요)</div>
+      <div class="row" style="margin-top:8px"><input id="tpName" class="inp grow" maxlength="10" value="선생님" aria-label="선생님 이름" data-keep><select id="tpGender" class="inp" style="width:auto" aria-label="선생님 성별" data-keep><option value="">성별 미입력</option><option>남</option><option>여</option></select><button class="btn pri" data-act="teacherJoin">참여하기</button></div>
+      <div class="sub" style="margin-top:4px">남녀 분리 매칭을 쓸 때만 성별이 필요해요.</div>`}</div>
   <div class="card"><h2>3️⃣ 마니또 뽑기</h2>
     <label class="chk"><input type="radio" name="mm" value="circle" ${U.mm !== 'random' ? 'checked' : ''}> <span><b>단일 큰 원</b> A→B→C→…→A (모두가 한 줄로 이어져요. 서로 뽑기 없음, 추천)</span></label>
     <label class="chk"><input type="radio" name="mm" value="random" ${U.mm === 'random' ? 'checked' : ''}> <span><b>완전 무작위</b> (서로 뽑는 짝이 생길 수 있어요)</span></label>
@@ -80,7 +94,7 @@ function tRoster() {
     <div class="sub">전입생은 명단에 추가하면 기존 매칭 한 곳에 자동으로 끼워 넣어져요. 필요하면 아래에서 직접 바꿀 수 있어요.</div>
     ${noTarget.length && hasMatching() ? `<div class="warn">대상이 없는 학생: ${noTarget.map(s => esc(s.name)).join(', ')}<div style="margin-top:6px"><select id="insId" class="inp" data-keep>${opt(noTarget)}</select><button class="btn sm" style="margin-top:6px" data-act="insertChain">매칭에 끼워 넣기</button></div></div>` : ''}
     <h3>✋ 대상 직접 바꾸기</h3>
-    <div class="row"><select id="mgA" class="inp grow" data-keep>${opt(act)}</select><span>의 대상 →</span><select id="mgB" class="inp grow" data-keep>${opt(act, act[1] && act[1].id)}</select></div>
+    <div class="row"><select id="mgA" class="inp grow" data-keep>${opt(actAll)}</select><span>의 대상 →</span><select id="mgB" class="inp grow" data-keep>${opt(actAll, actAll[1] && actAll[1].id)}</select></div>
     <button class="btn" style="margin-top:6px" data-act="manualSet">대상 변경</button>
     <div class="sub" style="margin-top:6px">바꾼 뒤에는 「🔍 매칭 점검」으로 한 명이 두 번 뽑히지 않았는지 확인해 주세요.</div></div>`;
 }
@@ -148,7 +162,7 @@ function shuffleAnim() {
 function tMission() {
   const c = D.cls, today = c.dailyMission && c.dailyMission.date === todayStart() ? c.dailyMission.text : null;
   const pend = pendingNotes();
-  const givers = activeList().filter(s => s.targetStudentId);
+  const givers = pupilList().filter(s => s.targetStudentId);
   const recent = D.logs.filter(l => l.type === 'mission' || l.type === 'note').slice(-12).reverse();
   return `<div class="card"><h2>🎯 오늘의 공통 미션</h2>
     ${today ? `<div class="today">📢 <b>${esc(today)}</b> <button class="btn sm danger" data-act="clearDaily">내리기</button></div>` : '<div class="sub">정해진 공통 미션이 없어요. 아래에서 뽑거나 직접 적어 주세요.</div>'}
@@ -177,7 +191,7 @@ function rouletteSpin(list, onTick, onDone) {
 
 /* ---------- 발표 ---------- */
 function tPresent() {
-  const act = activeList().filter(s => s.targetStudentId);
+  const act = pupilList().filter(s => s.targetStudentId);
   return `<div class="card"><h2>📺 피날레 (TV 전체화면 발표)</h2><p class="sub">최종 추리 현황 → 카드 뒤집기로 마니또 공개 → 시상식 순서로 진행해요. 교실 TV·전자칠판에 화면을 띄우고 시작하세요.</p>
     <button class="btn pri big" data-act="openFinale">🎉 피날레 열기</button></div>
   <div class="card"><h2>🙈 한 명씩 비밀 확인 ${isLite() ? '<span class="pill y">라이트 모드용</span>' : ''}</h2>
@@ -199,6 +213,17 @@ function tSettings() {
     <label class="chk"><input type="checkbox" id="sFilter" ${st.filterOn !== false ? 'checked' : ''} data-keep> 금칙어 필터 (나쁜 말이 있으면 보내지 못해요)</label>
     <label class="chk"><input type="checkbox" id="sApprove" ${st.requireApproval ? 'checked' : ''} data-keep> 교사가 먼저 확인한 쪽지만 전달</label>
     <label class="f" for="sWords">금칙어 목록 (쉼표로 구분)</label><textarea id="sWords" class="inp" data-keep>${esc(st.filterWords || '')}</textarea></div>
+  <div class="card"><h2>🧩 활동 기능 스위치</h2>
+    <div class="sub">필요한 것만 켜세요. 누르면 바로 저장돼요. 꺼 두면 학생 화면에 나타나지 않고, 지금처럼 쓸 수 있어요. (이미 적은 기록은 꺼도 남아요)${isLite() ? ' (학생 기기를 쓰는 풀 모드에서만 학생 화면에 나타나요)' : ''}</div>
+    <label class="chk"><input type="checkbox" id="fCheck" ${feat('check') ? 'checked' : ''}> <span>✅ <b>활동 체크리스트</b> · 오늘 마니또에게 한 일을 학생이 직접 체크 (하루 횟수 제한)</span></label>
+    <label class="chk"><input type="checkbox" id="fObs" ${feat('obs') ? 'checked' : ''}> <span>🔍 <b>4원칙 관찰일지</b> · 마니또를 4원칙별로 관찰해 한 줄씩 기록</span></label>
+    <label class="chk"><input type="checkbox" id="fKnow" ${feat('know') ? 'checked' : ''}> <span>📝 <b>마니또 알아가기</b> · 생일·장점·MBTI 등 알아낸 것 기록</span></label>
+    <label class="chk"><input type="checkbox" id="fGuide" ${feat('guide') ? 'checked' : ''}> <span>🗓 <b>교사용 주간 진행표</b> · 월~금 할 일과 멘트 안내 (선생님만 봐요)</span></label>
+    <button class="btn" style="margin-top:8px" data-act="preset4">⚡ 4원칙 마니또 세트로 한 번에 켜기</button>
+    <div class="sub" style="margin-top:6px">4원칙 마니또는 이종대왕 선생님의 학급운영 방식을 바탕으로 했어요.</div></div>
+  <div class="card"><h2>🔒 열 때 PIN 묻기</h2>
+    <label class="chk"><input type="checkbox" id="sLock" ${st.pinLock ? 'checked' : ''} data-keep> 이 컴퓨터에서 반을 열 때마다 PIN을 물어요</label>
+    <div class="sub">끄면(기본) 이 컴퓨터에서는 반이 자동으로 열려요. 학생이 선생님 컴퓨터를 만질 수 있거나 여러 사람이 함께 쓰는 컴퓨터라면 켜 두세요.</div></div>
   <div class="card"><h2>운영 모드</h2><div class="chips"><label class="chk"><input type="radio" name="sMode" value="full" ${D.cls.mode === 'full' ? 'checked' : ''}> 풀 모드</label><label class="chk"><input type="radio" name="sMode" value="lite" ${D.cls.mode === 'lite' ? 'checked' : ''}> 라이트 모드</label></div>
     <div class="sub">모드는 언제든 바꿀 수 있어요. 활동 기록은 그대로 남아요.</div></div>
   <button class="btn pri big" data-act="saveSettings">💾 설정 저장</button>
@@ -210,7 +235,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value, pinLock: $('#sLock').checked, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 
@@ -243,13 +268,13 @@ async function teacherAction(a, el) {
     case 'printPins': printPins(); break;
     case 'editStudent': {
       const s = stuById(id);
-      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select><label class="f">비밀번호(PIN) 4자리</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
+      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select>${s.isTeacher ? '' : `<label class="f">비밀번호(PIN) 4자리</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric">`}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
       break;
     }
     case 'saveStudent': {
-      const n = $('#eN').value.trim(), p = $('#eP').value.trim();
-      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
-      await store.patchStudents(cid, [{ id, name: n, gender: $('#eG').value, pin: p }]); closeModal(); toast('저장했어요.', 'good'); break;
+      const isT = !$('#eP'), n = $('#eN').value.trim(), p = isT ? '' : $('#eP').value.trim();
+      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!isT && !/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
+      await store.patchStudents(cid, [isT ? { id, name: n, gender: $('#eG').value } : { id, name: n, gender: $('#eG').value, pin: p }]); closeModal(); toast('저장했어요.', 'good'); break;
     }
     case 'toggleActive': {
       const s = stuById(id);
@@ -274,6 +299,30 @@ async function teacherAction(a, el) {
       if (s.isActive !== false && s.targetStudentId) { const r = MN.removeFromChain(D.students, D.blacklists, id); await store.patchStudents(cid, r.changes.filter(c => c.id !== id)); if (r.warnings.length) toast('⚠ ' + r.warnings.join(' '), 'bad'); }
       await Promise.all(D.blacklists.filter(b => b.fromStudentId === id || b.toStudentId === id).map(b => store.delBL(cid, b.id)));
       await store.delStudent(cid, id); toast('삭제했어요.', 'good'); break;
+    }
+    case 'teacherJoin': {
+      const name = ($('#tpName').value || '').trim() || '선생님';
+      if (teacherRec()) return;
+      const rec = { id: 'teacher', number: 0, name, gender: $('#tpGender').value, pin: '', targetStudentId: null, isActive: true, isTeacher: true, deductionNotes: {}, finalGuessId: null };
+      await store.putStudents(cid, [rec]);
+      let msg = name + '도 마니또에 참여해요.';
+      if (hasMatching()) {
+        const r2 = MN.insertIntoChain(D.students.concat(rec), D.blacklists, rec.id);
+        await store.patchStudents(cid, r2.changes.map(c => ({ id: c.id, targetStudentId: c.targetStudentId })));
+        msg += ' 기존 매칭에 끼워 넣었어요.' + (r2.warnings.length ? ' ⚠ ' + r2.warnings.join(' ') : '');
+      } else msg += ' 「마니또 뽑기」를 하면 함께 뽑혀요.';
+      toast(msg, 'good'); break;
+    }
+    case 'teacherLeave': {
+      const t = teacherRec(); if (!t) return;
+      if (!await askConfirm('선생님 참여를 끌까요?', '선생님 칸이 지워지고, 선생님을 챙기던 학생에게는 선생님의 대상이 이어져요.', '끄기', true)) return;
+      if (t.targetStudentId) {
+        const r = MN.removeFromChain(D.students, D.blacklists, t.id);
+        const up = r.changes.filter(c => c.id !== t.id);
+        if (up.length) await store.patchStudents(cid, up);
+        if (r.warnings.length) toast('⚠ ' + r.warnings.join(' '), 'bad');
+      }
+      await store.delStudent(cid, t.id); U.showCheck = false; toast('선생님 참여를 껐어요.', 'good'); break;
     }
     case 'delSelected': case 'delAllStudents': {
       const all = el.dataset.act === 'delAllStudents';
@@ -363,6 +412,6 @@ async function teacherAction(a, el) {
 function printPins() {
   const code = D.cls.joinCode;
   let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
-  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
+  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.filter(s => !s.isTeacher).map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
   window.print();
 }

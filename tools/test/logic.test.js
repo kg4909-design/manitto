@@ -129,6 +129,32 @@ t('1 person', !L.makeMatching(mk(1), [], { method: 'circle' }).ok);
   t('이름만 줄바꿈 목록', rN.students.length === 3 && rN.students[2].number === 3);
   t('빈 입력', L.parseRoster('', 1).students.length === 0 && L.parseRoster('  \n \n', 1).errors.length === 0);
 }
+// 8-3) 선생님도 참여 (isTeacher 칸)
+{
+  const mk = (id, n, g) => ({ id, number: n, name: id, gender: g, isActive: true, targetStudentId: null });
+  const S = [mk('a', 1, '남'), mk('b', 2, '여'), mk('c', 3, '남'), mk('d', 4, '여'), { ...mk('teacher', 0, '여'), isTeacher: true }];
+  const m = L.makeMatching(S, [], { method: 'circle' });
+  t('선생님 칸도 큰 원에 들어감', m.ok && Object.keys(m.map).length === 5 && Object.values(m.map).sort().join() === ['a', 'b', 'c', 'd', 'teacher'].sort().join());
+  const S2 = S.map(s => ({ ...s, targetStudentId: m.map[s.id] }));
+  const logs = [{ id: 'l1', type: 'mission', fromStudentId: 'a', toStudentId: S2.find(s => s.id === 'a').targetStudentId, createdAt: Date.now() }];
+  const st = L.stats({ cls: { activatedAt: Date.now() - 5 * 86400000, settings: {} }, students: S2, logs });
+  t('신호등에 선생님 칸 없음', st.length === 4 && !st.some(x => x.id === 'teacher'));
+  const aw = L.awards({ cls: {}, students: S2, logs });
+  t('시상 후보에 선생님 없음', ![aw.angel, aw.detective, aw.twist].some(o => o.list.includes('teacher')));
+  t('선생님을 뽑은 학생 찾기(giverOf)', !!L.giverOf(S2, 'teacher') && L.giverOf(S2, 'teacher').id !== 'teacher');
+  const sp = L.makeMatching(S.map(s => s.isTeacher ? { ...s, gender: '' } : s), [], { method: 'circle', split: true });
+  t('남녀 분리 + 선생님 성별 없음 → 안내', !sp.ok && sp.error.indexOf('teacher') >= 0);
+  const sp2 = L.makeMatching(S, [], { method: 'circle', split: true });
+  t('남녀 분리 + 선생님 성별 있음 → 성공', sp2.ok && Object.keys(sp2.map).length === 5);
+  const base = S.filter(s => !s.isTeacher), m0 = L.makeMatching(base, [], { method: 'circle' });
+  const B = base.map(s => ({ ...s, targetStudentId: m0.map[s.id] })).concat([S[4]]);
+  const ins = L.insertIntoChain(B, [], 'teacher');
+  const C = B.map(s => { const c = ins.changes.find(x => x.id === s.id); return c ? { ...s, targetStudentId: c.targetStudentId } : s; });
+  t('선생님 끼워 넣기 후 점검 이상 없음', L.validate(C, []).length === 0);
+  const rm = L.removeFromChain(C, [], 'teacher');
+  const D2 = C.filter(s => !s.isTeacher).map(s => { const c = rm.changes.find(x => x.id === s.id); return c ? { ...s, targetStudentId: c.targetStudentId } : s; });
+  t('선생님 빼기 후 점검 이상 없음', L.validate(D2, []).length === 0);
+}
 // 9) 금칙어
 t('badword', L.badWord('너 정말 바. 보', ['바보']) === '바보');
 t('clean', L.badWord('항상 고마워', L.DEFAULT_WORDS) === null);

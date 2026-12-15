@@ -15,7 +15,7 @@
 - `qrcode.js`: QR 생성 라이브러리(qrcode-generator, MIT, 외부 서비스 없이 `qrSvg()`로 SVG 생성). 입장 주소는 `joinLink(code)` = `?c=반코드`(반 코드만 담고 PIN 등 비밀은 넣지 않는다).
 - `logic.js`: 화면과 무관한 순수 함수(매칭·신호등·시상·명단 파싱). `node tools/test/logic.test.js`로 시험.
 - `store.js`: `local` / `firebase` 어댑터가 같은 메서드를 가진다(`putStudents`=신규, `patchStudents`=부분 수정).
-- `app-*.js`: core(상태·홈·데모) / teacher / student / finale / init(이벤트). 한 IIFE 안에서 이어 붙는다.
+- `app-*.js`: core(상태·홈·데모) / teacher / student / record(4원칙 기능: 체크·일지·알아가기·주간 진행표, `recordAction`) / finale / init(이벤트). 한 IIFE 안에서 이어 붙는다.
 - 데이터: `classes/{id}` + `students` · `blacklists` · `logs` 하위 컬렉션 (명세의 스키마 + `reportKind`, `by`, `activatedAt`, `dailyMission` 필드 추가).
 
 ## [Lessons Learned]
@@ -37,3 +37,10 @@
 - 학생 명부 표를 긁어 붙이면 칸마다 줄이 바뀐다(「이름↵성별」 또는 「번호↵이름↵성별」) → `parseRoster`는 성별만/번호만 있는 줄이 있으면 낱말을 차례로 읽는 세로 모드로 바꾼다. 한 줄 한 명 형식은 그대로. 머리글(번호·이름·성별)은 건너뛴다. 시험: `node tools/test/logic.test.js`, `python3 tools/test/roster.py`(가상 이름 28명).
 - 여러 명을 한꺼번에 지울 때는 매칭 체인을 한 명씩 빼며 누적해서 남은 학생의 대상을 이어 붙인다(한 번에 patch). 지운 학생이 걸린 블랙리스트도 같이 지운다. 선택 체크는 `U.sel`에 두고 `change`에서 저장해야 렌더 뒤에도 남는다.
 
+- [자동 로그인 2026-12-15] 기기 저장 키 `mn_dev`(마지막 방; 학생은 번호·PIN 포함)·`mn_rooms`(교사 방 목록). PIN 잠금 반은 `mn_dev`를 저장하지 않는다. 방이 삭제되면 `forgetDevice`. 다른 반 QR이면 탭 세션을 버린다. (위험 버튼마다 PIN 묻기는 만들지 않았다: 열 때 PIN + 잠그고 나가기만.)
+- 선생님 참여자는 `{id:'teacher', number:0, isTeacher:true}` 학생형 기록 → 화면은 항상 `numTxt(s)`로 쓰고 통계·시상은 `isTeacher` 제외, 목록은 `pupilList()`.
+- 4원칙 기능은 `settings.features{check,obs,know,guide}` 스위치(기본 꺼짐, 누르면 즉시 저장). 체크는 하루 1문서 `ck_<학생>_<날짜>`(항목별 `ck_<id>` 횟수, 항목별 하루 한도), 알아가기는 `kn_<학생>`(`k_<키>`), 일지는 `type:'obs'`. 학생 화면에는 자기 기록만 보인다(단, 현 구조에서는 기술적으로 기기에 모든 로그가 내려온다 → P2P 개편 때 해결).
+- 연타 대비: 체크는 `U_ck` 임시 카운트를 먼저 올린 뒤 저장한다(클라우드 지연 중에도 한도 초과 방지). 테스트에서 같은 버튼 변수를 재사용하면 다시 그린 뒤 떨어진 요소라 클릭이 무시된다 → 매번 `querySelector`로 새로 찾는다.
+- 글꼴은 경기천년제목 M(woff 원본, OFL, 크레딧 표시 필수). 글꼴 파일을 줄이거나 고치지 않는다. 이모지는 시스템 글꼴로 대체된다.
+- 시험 서버는 반드시 `ThreadingTCPServer`(단일 스레드는 keep-alive에서 멈춤). 새 시험: `autologin.py`, `teacher.py`, `record.py`.
+- 시험에서 활동을 시험하려면 반 상태를 `active`로 올려야 한다(`setStatus`), 안 그러면 학생 버튼이 비활성(`canAct`).

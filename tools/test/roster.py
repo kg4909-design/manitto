@@ -2,10 +2,10 @@
 import sys, os, time, threading, socketserver, http.server, re
 from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); os.chdir(ROOT)
-socketserver.TCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer.allow_reuse_address = True
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
-httpd = socketserver.TCPServer(('127.0.0.1', 0), H); PORT = httpd.server_address[1]
+httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); httpd.daemon_threads = True; PORT = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 res = []
 def check(n, c, extra=''):
