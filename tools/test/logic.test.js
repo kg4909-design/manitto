@@ -1,0 +1,118 @@
+const L = require('../src/logic.js');
+let pass = 0, fail = 0;
+const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('FAIL:', name); } };
+const mk = n => Array.from({ length: n }, (_, i) => ({ id: 's' + (i + 1), number: i + 1, name: 'N' + (i + 1), gender: i % 2 ? '여' : '남', isActive: true, targetStudentId: null }));
+const isCycle = (map, ids) => { let cur = ids[0], c = 0; do { cur = map[cur]; c++; } while (cur !== ids[0] && c <= ids.length + 1); return c === ids.length; };
+const isPerm = (map, ids, forb) => ids.every(a => map[a] && map[a] !== a && !forb.has(a + '>' + map[a])) && new Set(Object.values(map)).size === ids.length;
+
+// 1) 반복 무작위: 자기 자신 없음, 일대일
+for (let k = 0; k < 300; k++) {
+  const S = mk(10 + (k % 20));
+  const r = L.makeMatching(S, [], { method: 'random' });
+  t('random ok', r.ok && isPerm(r.map, S.map(s => s.id), new Set()));
+  const c = L.makeMatching(S, [], { method: 'circle' });
+  t('circle ok', c.ok && isPerm(c.map, S.map(s => s.id), new Set()) && isCycle(c.map, S.map(s => s.id)));
+}
+// 2) 블랙리스트 많이 + 단일 원
+for (let k = 0; k < 100; k++) {
+  const S = mk(12);
+  const bl = [];
+  for (let i = 0; i < 40; i++) { const a = 's' + (1 + Math.floor(Math.random() * 12)), b = 's' + (1 + Math.floor(Math.random() * 12)); if (a !== b) bl.push({ fromStudentId: a, toStudentId: b }); }
+  const forb = L.forbSet(bl);
+  const r = L.makeMatching(S, bl, { method: 'circle' });
+  if (r.ok) t('bl circle valid', isPerm(r.map, S.map(s => s.id), forb) && isCycle(r.map, S.map(s => s.id)));
+  const p = L.makeMatching(S, bl, { method: 'random' });
+  if (p.ok) t('bl random valid', isPerm(p.map, S.map(s => s.id), forb));
+}
+// 3) 불가능 조건 → 명확한 오류
+{
+  const S = mk(4);
+  const bl = ['s2', 's3', 's4'].map(b => ({ fromStudentId: 's1', toStudentId: b }));
+  const r = L.makeMatching(S, bl, { method: 'random' });
+  t('impossible random', !r.ok && /찾지 못/.test(r.error));
+  const c = L.makeMatching(S, bl, { method: 'circle' });
+  t('impossible circle', !c.ok);
+}
+// 4) 남녀 분리
+{
+  const S = mk(10);
+  const r = L.makeMatching(S, [], { method: 'random', split: true });
+  t('split ok', r.ok && S.every(s => S.find(x => x.id === r.map[s.id]).gender === s.gender));
+  const S2 = mk(5).map((s, i) => ({ ...s, gender: i === 0 ? '여' : '남' }));
+  const e = L.makeMatching(S2, [], { method: 'random', split: true });
+  t('split lonely error', !e.ok && /1명뿐/.test(e.error));
+  const S3 = mk(4).map(s => ({ ...s, gender: '' }));
+  t('split gender missing', !L.makeMatching(S3, [], { split: true }).ok);
+}
+// 5) 2명, 1명
+t('2 people', L.makeMatching(mk(2), [], { method: 'circle' }).ok);
+t('1 person', !L.makeMatching(mk(1), [], { method: 'circle' }).ok);
+// 6) 결석 처리 / 전입생
+{
+  const S = mk(8);
+  const r = L.makeMatching(S, [], { method: 'circle' });
+  S.forEach(s => s.targetStudentId = r.map[s.id]);
+  const rm = L.removeFromChain(S, [], 's3');
+  rm.changes.forEach(c => { S.find(s => s.id === c.id).targetStudentId = c.targetStudentId; });
+  S.find(s => s.id === 's3').isActive = false;
+  t('after absent valid', L.validate(S, []).length === 0);
+  const nw = { id: 'new', number: 9, name: '전입', gender: '남', isActive: true, targetStudentId: null };
+  S.push(nw);
+  const ins = L.insertIntoChain(S, [], 'new');
+  ins.changes.forEach(c => { S.find(s => s.id === c.id).targetStudentId = c.targetStudentId; });
+  t('after insert valid', L.validate(S, []).length === 0 && ins.warnings.length === 0);
+  // 2명 남은 체인에서 한 명 빼기 → 자기 자신 방지
+  const T = mk(2); T[0].targetStudentId = 's2'; T[1].targetStudentId = 's1';
+  const r2 = L.removeFromChain(T, [], 's1');
+  t('2-chain removal no self', r2.changes.find(c => c.id === 's2').targetStudentId === null && r2.warnings.length === 1);
+}
+// 7) 신호등
+{
+  const now = Date.now(), D = L.DAY;
+  const S = mk(4); S[0].targetStudentId = 's2'; S[1].targetStudentId = 's3'; S[2].targetStudentId = 's4'; S[3].targetStudentId = 's1';
+  const cls = { createdAt: now - 10 * D, activatedAt: now - 10 * D, settings: { yellowDays: 2, redDays: 3 } };
+  const logs = [
+    { type: 'mission', fromStudentId: 's1', createdAt: now - 0.5 * D },
+    { type: 'mission', fromStudentId: 's2', createdAt: now - 2.5 * D },
+    { type: 'mission', fromStudentId: 's3', createdAt: now - 1 * D },
+    { type: 'report', reportKind: 'nothing', fromStudentId: 's4', createdAt: now - 0.1 * D }, // s3의 대상이 s4 → s3 빨강
+  ];
+  const st = L.stats({ cls, students: S, logs }, now);
+  const g = id => st.find(x => x.id === id).color;
+  t('green', g('s1') === 'green');
+  t('yellow', g('s2') === 'yellow');
+  t('red by nothing', g('s3') === 'red');
+  t('red never', g('s4') === 'red');
+  // 활동 후 "받은 게 없어요"는 해제
+  logs.push({ type: 'mission', fromStudentId: 's3', createdAt: now });
+  t('nothing cleared', L.stats({ cls, students: S, logs }, now).find(x => x.id === 's3').color === 'green');
+  // 승인 안 된 쪽지는 횟수에 안 셈
+  const lg2 = [{ type: 'note', fromStudentId: 's1', isApproved: false, createdAt: now }, { type: 'note', fromStudentId: 's1', isApproved: true, createdAt: now }];
+  t('count approved only', L.stats({ cls, students: S, logs: lg2 }, now).find(x => x.id === 's1').count === 1);
+}
+// 8) 명단 파싱
+{
+  const r = L.parseRoster('1\t가온\t남\t1234\n2 나래 여\n다솜\n4, 라온, 남, 0007\n2 중복 남', 1);
+  t('parse count', r.students.length === 4);
+  t('parse pin', r.students[0].pin === '1234' && r.students[3].pin === '0007');
+  t('parse gender', r.students[1].gender === '여' && r.students[0].gender === '남');
+  t('parse auto no', r.students[2].number === 3);
+  t('parse dup err', r.errors.length === 1);
+}
+// 9) 금칙어
+t('badword', L.badWord('너 정말 바. 보', ['바보']) === '바보');
+t('clean', L.badWord('항상 고마워', L.DEFAULT_WORDS) === null);
+// 10) 시상
+{
+  const S = mk(4); S[0].targetStudentId = 's2'; S[1].targetStudentId = 's3'; S[2].targetStudentId = 's4'; S[3].targetStudentId = 's1';
+  S[1].finalGuessId = 's1'; // s2의 마니또는 s1 → 정답
+  S[2].finalGuessId = 's1'; // s3의 마니또는 s2 → 오답 (s1이 속임)
+  S[3].finalGuessId = 's2'; // s4의 마니또는 s3 → 오답 (s2가 속임)
+  const logs = [{ type: 'mission', fromStudentId: 's1', createdAt: 1 }, { type: 'mission', fromStudentId: 's1', createdAt: 2 }, { type: 'mission', fromStudentId: 's2', createdAt: 3 }];
+  const a = L.awards({ students: S, logs });
+  t('angel s1', a.angel.list.join() === 's1' && a.angel.max === 2);
+  t('detective s2', a.detective.list.join() === 's2');
+  t('twist', a.twist.max === 1 && a.twist.list.length === 2);
+}
+console.log(`통과 ${pass}, 실패 ${fail}`);
+process.exit(fail ? 1 : 0);

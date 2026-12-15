@@ -1,0 +1,288 @@
+/* ===== 마니또 앱: 공통(상태·도구·홈·데모) ===== */
+const MN = window.MN, MNS = window.MNS;
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAY = MN.DAY;
+const FB_CFG = (window.MANITTO_FIREBASE && window.MANITTO_FIREBASE.apiKey) ? window.MANITTO_FIREBASE : null;
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종 투표', revealed: '공개 완료' };
+
+let SES = null;
+try { SES = JSON.parse(sessionStorage.getItem('mn_ses')); } catch (e) { SES = null; }
+function setSes(s) { SES = s; try { if (s) sessionStorage.setItem('mn_ses', JSON.stringify(s)); else sessionStorage.removeItem('mn_ses'); } catch (e) {} }
+
+let store = null, unsub = null, D = null;
+let holding = false, pendingRender = false;
+const U = { lastClick: 0, tab: 'dash', stab: 'my', reveal: false, creating: false, joinCode: '', fstep: 2, fi: 0, flipped: {}, fall: false, cur: null, memoFor: null, loading: false };
+const stores = {};
+const stopHolds = [];
+
+async function getStore(kind) {
+  if (kind === 'cloud') {
+    if (!FB_CFG) throw new Error('Firebase 설정(firebase-config.js)이 비어 있어요.');
+    if (!stores.cloud) stores.cloud = await MNS.firebase(FB_CFG, e => toast('Firebase 오류: ' + (e.code || e.message), 'bad'));
+    return stores.cloud;
+  }
+  if (!stores.local) stores.local = MNS.local();
+  return stores.local;
+}
+
+/* ---------- 작은 도구들 ---------- */
+const stuById = id => (D && D.students.find(s => s.id === id)) || null;
+const nameOf = id => { const s = stuById(id); return s ? s.name : '?'; };
+const secret = id => U.reveal ? esc(nameOf(id)) : '<span class="blur">●●●</span>';
+const activeList = () => D.students.filter(s => s.isActive !== false);
+const isLite = () => D && D.cls.mode === 'lite';
+const hasMatching = () => D && D.students.some(s => s.isActive !== false && s.targetStudentId);
+const myGiver = id => MN.giverOf(D.students, id);
+function ago(t) {
+  if (!t) return '기록 없음';
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return '방금'; if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+  return Math.floor(h / 24) + '일 전';
+}
+function dt(t) { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const charLen = s => Array.from(String(s || '').trim()).length;
+const todayStart = () => MN.startOfDay(Date.now());
+const todayCount = (pred) => D.logs.filter(l => l.createdAt >= todayStart() && pred(l)).length;
+async function hashPin(code, pin) {
+  const s = 'mn:' + code + ':' + pin;
+  try {
+    if (window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return 'x' + h;
+}
+function newCode() { let s = ''; for (let i = 0; i < 6; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return s; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function toast(msg, type) {
+  const box = $('#toast'); const d = document.createElement('div');
+  d.textContent = msg; if (type) d.className = type; box.appendChild(d);
+  setTimeout(() => { d.remove(); }, type === 'bad' ? 5200 : 3000);
+}
+function showModal(html, wide) {
+  const m = $('#modal'); m.classList.toggle('wide', !!wide);
+  m.innerHTML = '<div class="box">' + html + '</div>'; m.classList.add('on');
+  bindHolds(m);
+}
+function closeModal() { const m = $('#modal'); m.classList.remove('on'); m.innerHTML = ''; stopAllHolds(); if (pendingRender) render(); }
+function askConfirm(title, text, okLabel, danger) {
+  return new Promise(res => {
+    showModal('<h3>' + esc(title) + '</h3><p>' + text + '</p><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="cfNo">취소</button><button class="btn ' + (danger ? 'danger' : 'pri') + '" data-act="cfYes">' + esc(okLabel || '확인') + '</button></div>');
+    window.__cf = res;
+  });
+}
+
+/* ---------- 렌더 ---------- */
+function render(force) {
+  if (!force) {
+    const a = document.activeElement;
+    const typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $('#app').contains(a);
+    // 방금(1.5초 안에) 버튼을 눌렀다면 화면을 바로 새로 그려요(태블릿은 버튼을 눌러도 입력칸 커서가 남아 있을 수 있어서)
+    if (holding || (typing && Date.now() - U.lastClick > 1500)) { pendingRender = true; return; }
+  }
+  pendingRender = false;
+  const app = $('#app');
+  const keep = {};
+  $$('[data-keep]', app).forEach(el => { keep[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+  const sy = window.scrollY;
+  let html = '';
+  try { html = viewHTML(); } catch (e) { console.error(e); html = '<div class="err">화면을 그리다가 문제가 생겼어요: ' + esc(e.message) + '<br><button class="btn" data-act="home">처음으로</button></div>'; }
+  app.innerHTML = html;
+  Object.keys(keep).forEach(id => { const el = document.getElementById(id); if (el && el.hasAttribute('data-keep')) { if (el.type === 'checkbox') el.checked = keep[id]; else el.value = keep[id]; } });
+  bindHolds(app);
+  window.scrollTo(0, sy);
+}
+
+function viewHTML() {
+  if (!SES) return homeView();
+  if (SES.role === 'demo') return demoHub();
+  if (!D) return '<div class="card"><h2>불러오는 중…</h2><div class="sub">잠시만 기다려 주세요.</div></div>';
+  if (U.finale && SES.role === 'teacher') return topBar() + finaleView();
+  if (SES.role === 'teacher') return topBar() + teacherView();
+  return topBar() + studentView();
+}
+
+function topBar() {
+  const c = D.cls;
+  const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
+  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span><span class="sp"></span><span class="sub">' + who + '</span>' +
+    (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
+    '<button class="btn sm" data-act="logout">나가기</button></div>';
+}
+
+/* ---------- 입장/퇴장 ---------- */
+async function enterClass(ses) {
+  setSes(ses);
+  if (unsub) { unsub(); unsub = null; }
+  D = null; U.finale = false;
+  if (ses.role === 'demo') { render(true); return; }
+  try { store = await getStore(ses.store); } catch (e) { toast(e.message, 'bad'); leave(); return; }
+  render(true);
+  unsub = store.subscribe(ses.classId, st => {
+    D = st;
+    if (!st) { toast('반을 찾을 수 없어요. (삭제되었을 수 있어요)', 'bad'); leave(); return; }
+    if (SES && SES.role === 'student' && !stuById(SES.studentId)) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); leave(); return; }
+    render();
+  });
+}
+function leave() {
+  if (unsub) { unsub(); unsub = null; }
+  setSes(null); D = null; U.finale = false; U.creating = false; U.tab = 'dash'; U.stab = 'my'; U.reveal = false;
+  render(true);
+}
+function fetchState(st, id) {
+  return new Promise(res => { let un = null, done = false; un = st.subscribe(id, s => { if (done) return; done = true; setTimeout(() => un && un(), 0); res(s); }); });
+}
+
+/* ---------- 홈 ---------- */
+function homeView() {
+  const cloud = FB_CFG ? '<span class="pill g">☁ 클라우드 연결됨</span>' : '<span class="pill y">💾 이 기기 저장 모드</span>';
+  return `<div class="hero"><div class="big">🧚</div><h1>우리 반 비밀 천사<br>마니또</h1><div class="sub">몰래 배려하고, 추리하고, 마지막에 깜짝 공개! ${cloud}</div></div>
+  ${U.creating ? createForm() : ''}
+  <div class="homegrid">
+   <div class="card"><h2>🧒 학생 입장</h2>
+     <label class="f" for="jCode">반 코드</label><input id="jCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="선생님이 알려준 코드" value="${esc(U.joinCode)}">
+     <label class="f" for="jNo">출석번호</label><input id="jNo" class="inp" inputmode="numeric" maxlength="3" placeholder="예: 7">
+     <label class="f" for="jPin">비밀번호 4자리</label><input id="jPin" class="inp pinbox" inputmode="numeric" maxlength="4" type="password" autocomplete="off">
+     <div style="margin-top:12px"><button class="btn pri big" data-act="studentLogin">들어가기</button></div></div>
+   <div class="card"><h2>👩‍🏫 선생님</h2>
+     <label class="f" for="tCode">반 코드</label><input id="tCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="반을 만들 때 받은 코드">
+     <label class="f" for="tPin">선생님 PIN</label><input id="tPin" class="inp pinbox" inputmode="numeric" type="password" maxlength="8" autocomplete="off">
+     <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="teacherLogin">입장</button><button class="btn teal grow" data-act="openCreate">＋ 새 반 만들기</button></div></div>
+   <div class="card"><h2>🎮 데모 체험</h2><p class="sub">학생 10명이 미리 들어 있는 연습 반이에요. 선생님 화면과 학생 화면을 번갈아 체험해 보세요. (이 기기에만 저장돼요)</p>
+     <button class="btn blue big" data-act="startDemo">데모 시작하기</button></div>
+  </div>`;
+}
+
+function createForm() {
+  return `<div class="card" style="border-color:var(--pri2)"><h2>＋ 새 반 만들기</h2>
+   <label class="f" for="cName">반 이름</label><input id="cName" class="inp" maxlength="20" placeholder="예: 3학년 2반" data-keep>
+   <label class="f">운영 모드</label>
+   <div class="col">
+    <label class="chk"><input type="radio" name="cMode" value="full" checked> <span><b>풀 모드</b> · 학생이 태블릿으로 참여 (초3 이상 추천)</span></label>
+    <label class="chk"><input type="radio" name="cMode" value="lite"> <span><b>라이트 모드</b> · 학생 기기 없이 교사 화면만 (저학년용)</span></label>
+   </div>
+   ${FB_CFG ? `<label class="f">데이터 저장 위치</label><div class="col">
+    <label class="chk"><input type="radio" name="cStore" value="cloud" checked> <span><b>☁ 클라우드(Firebase)</b> · 여러 기기가 실시간 연동</span></label>
+    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 시험용 (다른 기기에서 접속 불가)</span></label></div>`
+      : `<div class="warn">☁ Firebase가 아직 연결되지 않아 <b>이 기기에만</b> 저장돼요. 학생이 각자 태블릿으로 들어오려면 README의 「Firebase 연결」을 먼저 해 주세요.</div>`}
+   <label class="f" for="cPin">선생님 PIN (숫자 4~8자리)</label><input id="cPin" class="inp pinbox" inputmode="numeric" maxlength="8" type="password" autocomplete="new-password" data-keep>
+   <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeCreate">취소</button><button class="btn pri" data-act="createClass">반 만들기</button></div></div>`;
+}
+
+let loginFails = { n: 0, until: 0 };
+function failLock() { loginFails.n++; if (loginFails.n >= 5) { loginFails.until = Date.now() + 30000; loginFails.n = 0; } }
+function lockedMsg() { if (Date.now() < loginFails.until) { toast('여러 번 틀렸어요. ' + Math.ceil((loginFails.until - Date.now()) / 1000) + '초 뒤에 다시 해 보세요.', 'bad'); return true; } return false; }
+
+async function findClass(code) {
+  const kinds = FB_CFG ? ['cloud', 'local'] : ['local'];
+  for (const k of kinds) {
+    try { const st = await getStore(k); const cls = await st.getClass(code); if (cls) return { cls, kind: k, st }; }
+    catch (e) { if (k === 'cloud') toast('클라우드에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
+  }
+  return null;
+}
+
+async function doStudentLogin() {
+  if (lockedMsg()) return;
+  const code = $('#jCode').value.trim().toUpperCase(), no = parseInt($('#jNo').value, 10), pin = $('#jPin').value.trim();
+  U.joinCode = code;
+  if (!code) return toast('반 코드를 입력해 주세요.', 'bad');
+  if (!no) return toast('출석번호를 입력해 주세요.', 'bad');
+  if (!/^\d{4}$/.test(pin)) return toast('비밀번호는 숫자 4자리예요.', 'bad');
+  const f = await findClass(code);
+  if (!f) { failLock(); return toast('반 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.', 'bad'); }
+  if (f.cls.mode === 'lite') return toast('이 반은 라이트 모드예요. 선생님 화면에서 함께 진행해요.', 'bad');
+  const state = await fetchState(f.st, code);
+  const s = state && state.students.find(x => x.number === no);
+  if (!s || s.pin !== pin) { failLock(); return toast('번호나 비밀번호가 맞지 않아요.', 'bad'); }
+  if (s.isActive === false) return toast('지금은 참여하지 않는 상태예요. 선생님께 물어보세요.', 'bad');
+  loginFails.n = 0;
+  U.stab = 'my';
+  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id });
+}
+
+async function doTeacherLogin() {
+  if (lockedMsg()) return;
+  const code = $('#tCode').value.trim().toUpperCase(), pin = $('#tPin').value.trim();
+  if (!code || !pin) return toast('반 코드와 PIN을 입력해 주세요.', 'bad');
+  const f = await findClass(code);
+  if (!f) { failLock(); return toast('반 코드를 찾을 수 없어요.', 'bad'); }
+  const h = await hashPin(code, pin);
+  if (h !== f.cls.teacherPinHash) { failLock(); return toast('PIN이 맞지 않아요.', 'bad'); }
+  loginFails.n = 0; U.tab = 'dash';
+  await enterClass({ role: 'teacher', classId: code, store: f.kind });
+}
+
+async function doCreateClass() {
+  const name = $('#cName').value.trim(), pin = $('#cPin').value.trim();
+  const mode = ($('input[name=cMode]:checked') || {}).value || 'full';
+  const kind = FB_CFG ? (($('input[name=cStore]:checked') || {}).value || 'cloud') : 'local';
+  if (!name) return toast('반 이름을 입력해 주세요.', 'bad');
+  if (!/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리로 정해 주세요.', 'bad');
+  let st; try { st = await getStore(kind); } catch (e) { return toast(e.message, 'bad'); }
+  let code = '', tries = 0;
+  try { do { code = newCode(); tries++; } while (await st.getClass(code) && tries < 10); }
+  catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
+  const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: await hashPin(code, pin), dailyMission: null,
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3 } };
+  try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
+  U.creating = false; U.tab = 'roster';
+  await enterClass({ role: 'teacher', classId: code, store: kind });
+  showModal('<h3>🎉 반이 만들어졌어요!</h3><p>학생들이 들어올 때 쓰는 <b>반 코드</b>예요. 꼭 적어 두세요.</p><div class="pinbox" style="font-size:38px;letter-spacing:8px;margin:10px 0">' + code + '</div><p class="sub">선생님 PIN은 다시 볼 수 없어요. 잊어버리면 새 반을 만들어야 해요.</p><button class="btn pri big" data-act="closeModal">시작하기</button>');
+}
+
+/* ---------- 데모 ---------- */
+const DEMO_NAMES = ['가온', '나래', '다솜', '라온', '마루', '바다', '사랑', '아름', '이든', '하늘'];
+async function startDemo() {
+  const st = await getStore('local');
+  await st.deleteClass('DEMO').catch(() => {});
+  const now = Date.now();
+  const cls = { id: 'DEMO', name: '데모 반 (4학년 1반)', mode: 'full', joinCode: 'DEMO', status: 'active', createdAt: now - 6 * DAY, activatedAt: now - 6 * DAY, teacherPinHash: await hashPin('DEMO', '0000'), dailyMission: { text: '오늘은 친구 이름을 불러 주며 인사하기', date: MN.startOfDay(now) },
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: true, yellowDays: 2, redDays: 3 } };
+  const students = DEMO_NAMES.map((n, i) => ({ id: 'd' + (i + 1), number: i + 1, name: n, gender: i % 2 ? '여' : '남', pin: '1234', targetStudentId: null, isActive: true, deductionNotes: {}, finalGuessId: null }));
+  const m = MN.makeMatching(students, [], { method: 'circle' });
+  students.forEach(s => { s.targetStudentId = m.map[s.id]; });
+  await st.createClass(cls, students);
+  const lastDays = [0.2, 0.6, 1.1, 1.6, 2.4, 2.9, 3.6, 0.1, 5, 0.9];
+  const counts = [4, 3, 2, 2, 1, 1, 2, 5, 1, 3];
+  const memos = ['쉬는 시간에 눈 마주치고 웃어 줬어요', '발표할 때 고개를 끄덕여 줬어요', '지우개를 빌려줬어요', '급식 줄에서 먼저 가라고 했어요', '"그림 잘 그린다"고 말해 줬어요', '준비물 나르는 걸 같이 들었어요'];
+  const titles = L0(MN.MISSIONS.easy.concat(MN.MISSIONS.mid));
+  let k = 0;
+  students.forEach((g, i) => {
+    for (let c = 0; c < counts[i]; c++) {
+      const t = now - lastDays[i] * DAY - c * 0.7 * DAY;
+      st.putLog('DEMO', { id: 'dl' + (k++), type: 'mission', fromStudentId: g.id, toStudentId: g.targetStudentId, content: memos[(i + c) % memos.length], missionTitle: titles[(i * 3 + c) % titles.length], isApproved: true, createdAt: t });
+    }
+  });
+  const giver = id => students.find(s => s.targetStudentId === id);
+  st.putLog('DEMO', { id: 'dn1', type: 'note', fromStudentId: students[7].id, toStudentId: students[7].targetStudentId, content: '요즘 발표 정말 멋졌어! 응원해 💛', isApproved: true, createdAt: now - 0.3 * DAY });
+  st.putLog('DEMO', { id: 'dn2', type: 'note', fromStudentId: students[0].id, toStudentId: students[0].targetStudentId, content: '그림 그릴 때 집중하는 모습이 멋져', isApproved: false, createdAt: now - 0.1 * DAY });
+  st.putLog('DEMO', { id: 'dr1', type: 'report', reportKind: 'nothing', fromStudentId: students[1].targetStudentId, toStudentId: null, content: '', isApproved: true, createdAt: now - 0.5 * DAY });
+  [2, 4, 6].forEach((i, j) => st.putLog('DEMO', { id: 'dr' + (j + 2), type: 'report', reportKind: 'friend', fromStudentId: students[i].id, toStudentId: j === 0 ? giver(students[i].id).id : students[(i + 3) % 10].id, content: '오늘 친절했어요', isApproved: true, createdAt: now - (0.4 + j) * DAY }));
+  const patches = [];
+  [0, 2, 3, 5, 7, 8].forEach((i, j) => {
+    const real = giver(students[i].id).id;
+    patches.push({ id: students[i].id, finalGuessId: j % 2 === 0 ? real : students[(i + 2) % 10].id });
+  });
+  await st.patchStudents('DEMO', patches);
+  U.reveal = false;
+  await enterClass({ role: 'demo', classId: 'DEMO', store: 'local', demo: true });
+}
+function L0(a) { return a.slice(); }
+
+function demoHub() {
+  return `<div class="top"><span class="logo">🧚 마니또</span><span class="pill b">🎮 데모</span><span class="sp"></span><button class="btn sm" data-act="logout">나가기</button></div>
+  <div class="card"><h2>어느 화면으로 볼까요?</h2><p class="sub">데모 반은 학생 10명이 있고 마니또가 이미 뽑혀 있어요. 같은 브라우저의 다른 탭에서 선생님/학생 화면을 동시에 열어도 실시간으로 연동돼요.</p>
+  <button class="btn pri big" data-act="demoTeacher">👩‍🏫 선생님 화면으로 보기 (PIN 0000 자동 입력)</button></div>
+  <div class="card"><h2>🧒 학생 화면으로 보기</h2><div class="sub">학생 번호를 고르세요 (비밀번호는 모두 1234)</div>
+  <div class="dgrid" style="margin-top:8px">${DEMO_NAMES.map((n, i) => `<button class="dcard" data-act="demoStudent" data-id="d${i + 1}"><span class="no">${i + 1}번</span>${esc(n)}</button>`).join('')}</div></div>
+  <div class="info">💡 <b>체험 순서 추천</b><br>① 학생 1번으로 들어가 「내 마니또」 카드를 3초 꾹 눌러 보기 → ② 미션 뽑기·쪽지 → ③ 선생님 화면에서 신호등과 쪽지 승인 확인 → ④ 「📺 발표」에서 피날레(카드 뒤집기·시상식) 열기</div>`;
+}
