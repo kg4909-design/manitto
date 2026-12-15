@@ -25,7 +25,7 @@ with sync_playwright() as p:
     ctx = br.new_context(viewport={'width': 1000, 'height': 900}); errs = []
     pg = fresh(ctx, errs)
     # --- 교사: 반 만들기 → 닫고 다시 열기 ---
-    pg.click('[data-act=openCreate]'); pg.fill('#cName', '시험반'); pg.fill('#cPin', '4321')
+    pg.click('[data-act=openCreate]'); pg.fill('#cName', '시험반'); pg.fill('#cPin', '4321'); pg.locator('input[name=cLogin][value=given]').check()
     if pg.locator('input[name=cStore][value=local]').count(): pg.locator('input[name=cStore][value=local]').check()
     pg.click('[data-act=createClass]'); pg.wait_for_selector('#modal.on')
     code = pg.inner_text('#modal .pinbox').strip(); pg.click('#modal button.btn.pri')

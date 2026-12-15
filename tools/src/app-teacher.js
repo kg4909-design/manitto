@@ -56,8 +56,8 @@ function tRoster() {
   const sts = D.students.filter(s => !s.isTeacher), tch = teacherRec();
   const selN = sts.filter(s => U.sel && U.sel[s.id]).length;
   const tRow = !tch ? '' : `<tr><td></td><td>—</td><td><b>${esc(tch.name)}</b> <span class="pill b">선생님</span></td><td>${esc(tch.gender || '-')}</td><td>-</td><td>${tch.targetStudentId ? '→ ' + secret(tch.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td><td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${tch.id}">✏</button></div></td></tr>`;
-  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : `<code>${esc(s.pin)}</code>`}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
-    <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button><button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
+  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : loginModeOf(D.cls) === 'device' ? (s.deviceId ? '📱 연결됨' : '<span class="sub">—</span>') : (s.pin ? `<code>${esc(s.pin)}</code>` : '<span class="sub">미설정</span>')}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
+    <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button>${!isLite() && ((loginModeOf(D.cls) === 'device' && s.deviceId) || (loginModeOf(D.cls) === 'own' && s.pin)) ? `<button class="btn sm" data-act="resetLogin" data-id="${s.id}" title="${loginModeOf(D.cls) === 'device' ? '다른 기기로 다시 들어올 수 있게 풀어요' : '비밀번호를 지워 다시 만들게 해요'}">${loginModeOf(D.cls) === 'device' ? '기기 풀기' : '초기화'}</button>` : ''}<button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
   const actAll = activeList(), act = actAll.filter(s => !s.isTeacher);
   const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${numTxt(s)} ${esc(s.name)}</option>`).join('');
   const bl = D.blacklists.map(b => `<div class="row sp" style="padding:4px 0;border-bottom:1px solid #f3e6d2"><span>${esc(nameOf(b.fromStudentId))} ✕→ ${esc(nameOf(b.toStudentId))} <span class="sub">(뽑지 않음)</span></span><button class="btn sm danger" data-act="delBL" data-id="${b.id}">삭제</button></div>`).join('');
@@ -70,7 +70,7 @@ function tRoster() {
     ${U.rosterErr ? `<div class="err">${U.rosterErr}</div>` : ''}
     ${sts.length ? `<div class="row" style="margin-top:10px"><span class="sub grow">${sts.length}명 · 남 ${sts.filter(x => x.gender === '남').length} · 여 ${sts.filter(x => x.gender === '여').length}${sts.some(x => !x.gender) ? ' · 성별 미입력 ' + sts.filter(x => !x.gender).length : ''}</span>
       <button class="btn sm danger" data-act="delSelected" ${selN ? '' : 'disabled'}>선택한 ${selN}명 삭제</button><button class="btn sm danger" data-act="delAllStudents">명단 전체 삭제</button></div>
-    <div class="scroll" style="margin-top:6px"><table class="tbl"><thead><tr><th><input type="checkbox" id="selAll" ${selN && selN === sts.length ? 'checked' : ''} aria-label="전체 선택"></th><th>번호</th><th>이름</th><th>성별</th><th>PIN</th><th>대상</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="sub" style="margin-top:6px">「빠짐」은 장기 결석·전출 학생을 매칭에서 빼요. (앞사람이 그 학생의 대상을 이어받아요)</div>` : ''}</div>
+    <div class="scroll" style="margin-top:6px"><table class="tbl"><thead><tr><th><input type="checkbox" id="selAll" ${selN && selN === sts.length ? 'checked' : ''} aria-label="전체 선택"></th><th>번호</th><th>이름</th><th>성별</th><th>${isLite() ? 'PIN' : { device: '기기', own: '비밀번호', given: 'PIN' }[loginModeOf(D.cls)]}</th><th>대상</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="sub" style="margin-top:6px">「빠짐」은 장기 결석·전출 학생을 매칭에서 빼요. (앞사람이 그 학생의 대상을 이어받아요)</div>` : ''}</div>
   <div class="card"><h2>2️⃣ 블랙리스트 (이 조합은 뽑지 않음)</h2>
     <div class="sub">최근 갈등이 있거나 단짝이라 제외하고 싶은 조합이에요. 「A가 B를 뽑지 않음」이에요.</div>
     ${act.length >= 2 ? `<div class="row" style="margin-top:6px"><select id="blA" class="inp grow" data-keep>${opt(act)}</select><span>가</span><select id="blB" class="inp grow" data-keep>${opt(act, act[1] && act[1].id)}</select><span>를</span></div>
@@ -107,7 +107,7 @@ async function addRoster() {
   const add = [];
   r.students.forEach(p => {
     if (exist.has(p.number)) { errs.push('번호 ' + p.number + '(' + p.name + ')은(는) 이미 있어요.'); return; }
-    add.push({ id: MNS.uid(), number: p.number, name: p.name, gender: p.gender, pin: p.pin || MN.randPin(), targetStudentId: null, isActive: true, deductionNotes: {}, finalGuessId: null });
+    add.push({ id: MNS.uid(), number: p.number, name: p.name, gender: p.gender, pin: p.pin || (loginModeOf(D.cls) === 'given' ? MN.randPin() : ''), targetStudentId: null, isActive: true, deductionNotes: {}, finalGuessId: null });
   });
   U.rosterErr = errs.length ? errs.map(esc).join('<br>') : null;
   if (!add.length) { if (!errs.length) toast('추가할 학생이 없어요. 내용을 입력해 주세요.', 'bad'); render(true); return; }
@@ -221,13 +221,22 @@ function tSettings() {
     <label class="chk"><input type="checkbox" id="fGuide" ${feat('guide') ? 'checked' : ''}> <span>🗓 <b>교사용 주간 진행표</b> · 월~금 할 일과 멘트 안내 (선생님만 봐요)</span></label>
     <button class="btn" style="margin-top:8px" data-act="preset4">⚡ 4원칙 마니또 세트로 한 번에 켜기</button>
     <div class="sub" style="margin-top:6px">4원칙 마니또는 이종대왕 선생님의 학급운영 방식을 바탕으로 했어요.</div></div>
+  <div class="card"><h2>🧒 학생 로그인 방식</h2>
+    <label class="chk"><input type="radio" name="sLogin" value="device" ${loginModeOf(D.cls) === 'device' ? 'checked' : ''}> <span><b>번호만</b> · 먼저 들어온 기기가 그 번호를 차지해요 (추천)</span></label>
+    <label class="chk"><input type="radio" name="sLogin" value="own" ${loginModeOf(D.cls) === 'own' ? 'checked' : ''}> <span><b>학생이 직접 만들기</b> · 처음 들어올 때 비밀번호 4자리를 스스로 만들어요</span></label>
+    <label class="chk"><input type="radio" name="sLogin" value="given" ${loginModeOf(D.cls) === 'given' ? 'checked' : ''}> <span><b>선생님이 정해 주기</b> · 자동으로 만든 비밀번호를 카드로 나눠 줘요</span></label>
+    <div class="sub">누르면 바로 저장돼요. 명단 표의 「기기 풀기」·「초기화」 버튼으로 한 명씩 풀 수 있어요. 학생이 비밀번호를 만들 때는 「다른 곳에서 쓰는 번호는 쓰지 마세요」라고 알려 주세요. 선생님은 명단 표에서 학생 비밀번호를 볼 수 있어요.</div>
+    ${loginModeOf(D.cls) === 'device' ? '<button class="btn" style="margin-top:8px" data-act="resetAllLogin">📱 모든 기기 풀기</button>' : loginModeOf(D.cls) === 'own' ? '<button class="btn" style="margin-top:8px" data-act="resetAllLogin">🔄 모든 학생 비밀번호 초기화</button>' : ''}</div>
   <div class="card"><h2>🔒 열 때 PIN 묻기</h2>
-    <label class="chk"><input type="checkbox" id="sLock" ${st.pinLock ? 'checked' : ''} data-keep> 이 컴퓨터에서 반을 열 때마다 PIN을 물어요</label>
+    <label class="chk"><input type="checkbox" id="sLock" ${st.pinLock && hasTPin(D.cls) ? 'checked' : ''} ${hasTPin(D.cls) ? '' : 'disabled'} data-keep> 이 컴퓨터에서 반을 열 때마다 PIN을 물어요${hasTPin(D.cls) ? '' : ' <span class="sub">(PIN을 만들면 쓸 수 있어요)</span>'}</label>
     <div class="sub">끄면(기본) 이 컴퓨터에서는 반이 자동으로 열려요. 학생이 선생님 컴퓨터를 만질 수 있거나 여러 사람이 함께 쓰는 컴퓨터라면 켜 두세요.</div></div>
   <div class="card"><h2>운영 모드</h2><div class="chips"><label class="chk"><input type="radio" name="sMode" value="full" ${D.cls.mode === 'full' ? 'checked' : ''}> 풀 모드</label><label class="chk"><input type="radio" name="sMode" value="lite" ${D.cls.mode === 'lite' ? 'checked' : ''}> 라이트 모드</label></div>
     <div class="sub">모드는 언제든 바꿀 수 있어요. 활동 기록은 그대로 남아요.</div></div>
   <button class="btn pri big" data-act="saveSettings">💾 설정 저장</button>
-  <div class="card" style="margin-top:14px"><h2>🔑 선생님 PIN 바꾸기</h2><input id="newPin" class="inp pinbox" type="password" inputmode="numeric" maxlength="8" placeholder="새 PIN" data-keep><button class="btn" style="margin-top:8px" data-act="changePin">PIN 변경</button></div>
+  <div class="card" style="margin-top:14px"><h2>🔑 선생님 PIN</h2>
+    <div class="sub">${hasTPin(D.cls) ? '지금은 PIN이 있어요. 다른 컴퓨터에서도 반 코드와 PIN으로 열 수 있어요.' : '지금은 PIN이 없어요. 이 반은 <b>이 컴퓨터의 「내 반」</b>에서만 열려요. 다른 컴퓨터에서 열려면 PIN을 만들거나 복구 코드를 쓰세요.'}</div>
+    <input id="newPin" class="inp pinbox" type="password" inputmode="numeric" maxlength="8" placeholder="${hasTPin(D.cls) ? '새 PIN' : 'PIN 만들기 (숫자 4~8자리)'}" data-keep>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="changePin">${hasTPin(D.cls) ? 'PIN 변경' : 'PIN 만들기'}</button>${hasTPin(D.cls) ? '<button class="btn" data-act="removePin">PIN 없애기</button>' : ''}<button class="btn" data-act="newRecovery">🆘 복구 코드 새로 만들기</button></div></div>
   <div class="card"><h2>🗑 반 삭제</h2><p class="sub">반의 모든 명단과 기록이 지워져요. 되돌릴 수 없어요.</p><button class="btn danger" data-act="deleteClass">이 반 삭제하기</button></div>`;
 }
 
@@ -235,7 +244,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value, pinLock: $('#sLock').checked, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 
@@ -268,12 +277,12 @@ async function teacherAction(a, el) {
     case 'printPins': printPins(); break;
     case 'editStudent': {
       const s = stuById(id);
-      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select>${s.isTeacher ? '' : `<label class="f">비밀번호(PIN) 4자리</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric">`}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
+      showModal(`<h3>학생 정보 고치기</h3><label class="f">이름</label><input id="eN" class="inp" value="${esc(s.name)}" maxlength="10"><label class="f">성별</label><select id="eG" class="inp"><option value="">미입력</option><option ${s.gender === '남' ? 'selected' : ''}>남</option><option ${s.gender === '여' ? 'selected' : ''}>여</option></select>${s.isTeacher || loginModeOf(D.cls) === 'device' ? '' : `<label class="f">비밀번호(PIN) 4자리${loginModeOf(D.cls) === 'own' ? ' <span class="sub">(비우면 다시 만들게 해요)</span>' : ''}</label><input id="eP" class="inp pinbox" value="${esc(s.pin)}" maxlength="4" inputmode="numeric">`}<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">취소</button><button class="btn pri" data-act="saveStudent" data-id="${id}">저장</button></div>`);
       break;
     }
     case 'saveStudent': {
       const isT = !$('#eP'), n = $('#eN').value.trim(), p = isT ? '' : $('#eP').value.trim();
-      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!isT && !/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
+      if (!n) return toast('이름을 입력해 주세요.', 'bad'); if (!isT && !(loginModeOf(D.cls) === 'own' && p === '') && !/^\d{4}$/.test(p)) return toast('PIN은 숫자 4자리예요.', 'bad');
       await store.patchStudents(cid, [isT ? { id, name: n, gender: $('#eG').value } : { id, name: n, gender: $('#eG').value, pin: p }]); closeModal(); toast('저장했어요.', 'good'); break;
     }
     case 'toggleActive': {
@@ -400,7 +409,30 @@ async function teacherAction(a, el) {
     case 'saveSettings': await saveSettings(); break;
     case 'changePin': {
       const p = $('#newPin').value.trim(); if (!/^\d{4,8}$/.test(p)) return toast('PIN은 숫자 4~8자리예요.', 'bad');
-      await store.setClass(cid, { teacherPinHash: await hashPin(cid, p) }); $('#newPin').value = ''; toast('PIN을 바꿨어요.', 'good'); break;
+      await store.setClass(cid, { teacherPinHash: await hashPin(cid, p) }); $('#newPin').value = ''; toast('PIN을 저장했어요.', 'good'); break;
+    }
+    case 'removePin': {
+      if (!await askConfirm('PIN을 없앨까요?', '앞으로 이 반은 <b>이 컴퓨터의 「내 반」</b>에서만 열려요. 다른 컴퓨터에서는 복구 코드가 있어야 열 수 있어요. (복구 코드를 새로 만들어 보여 드려요)', 'PIN 없애기', true)) return;
+      const rc = newRecovery();
+      await store.setClass(cid, { teacherPinHash: '', recoveryHash: await hashPin(cid, normRc(rc)), settings: { ...D.cls.settings, pinLock: false } });
+      forgetDevice(cid); rememberDevice(SES, { ...D.cls, settings: { ...D.cls.settings, pinLock: false } });
+      recoveryModal(rc, '🆘 새 반 복구 코드'); break;
+    }
+    case 'newRecovery': {
+      if (!await askConfirm('복구 코드를 새로 만들까요?', '이전 복구 코드는 못 쓰게 돼요.', '새로 만들기', false)) return;
+      const rc = newRecovery(); await store.setClass(cid, { recoveryHash: await hashPin(cid, normRc(rc)) }); recoveryModal(rc, '🆘 새 반 복구 코드'); break;
+    }
+    case 'resetLogin': {
+      const s = stuById(id), m = loginModeOf(D.cls);
+      await store.patchStudents(cid, [m === 'device' ? { id, deviceId: '' } : { id, pin: '' }]);
+      toast(s.name + (m === 'device' ? ' 학생이 다른 기기로 다시 들어올 수 있어요.' : ' 학생이 비밀번호를 다시 만들어요.'), 'good'); break;
+    }
+    case 'resetAllLogin': {
+      const m = loginModeOf(D.cls), list = D.students.filter(s => !s.isTeacher && (m === 'device' ? s.deviceId : s.pin));
+      if (!list.length) return toast('풀 학생이 없어요.', 'good');
+      if (!await askConfirm(m === 'device' ? '모든 기기를 풀까요?' : '모든 비밀번호를 지울까요?', list.length + '명의 ' + (m === 'device' ? '기기 연결이 풀려요. 학생들은 다시 번호로 들어가면 돼요.' : '비밀번호가 지워져요. 학생들이 다시 만들어야 해요.'), '풀기', true)) return;
+      await store.patchStudents(cid, list.map(s => m === 'device' ? { id: s.id, deviceId: '' } : { id: s.id, pin: '' }));
+      toast(list.length + '명을 풀었어요.', 'good'); break;
     }
     case 'deleteClass': {
       if (!await askConfirm('정말 반을 삭제할까요?', '<b>' + esc(D.cls.name) + '</b>의 모든 명단·기록이 지워지고 <b>되돌릴 수 없어요.</b>', '삭제하기', true)) return;
@@ -412,6 +444,6 @@ async function teacherAction(a, el) {
 function printPins() {
   const code = D.cls.joinCode;
   let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
-  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.filter(s => !s.isTeacher).map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
+  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드와 출석번호를 넣어요. ${{ device: '비밀번호는 없어요. 한 번 들어간 기기는 그 번호가 돼요.', own: '처음 들어올 때 비밀번호 4자리를 직접 만들어요. 비밀번호는 친구에게 알려 주지 마세요!', given: '카드의 비밀번호도 입력해요. 비밀번호는 친구에게 알려 주지 마세요!' }[loginModeOf(D.cls)]}</p><div class="pinsheet">${D.students.filter(s => !s.isTeacher).map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}${loginModeOf(D.cls) === 'given' ? `<div class="pn">${esc(s.pin)}</div>` : ''}</div>`).join('')}</div>`;
   window.print();
 }

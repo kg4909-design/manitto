@@ -49,6 +49,14 @@ document.addEventListener('change', e => {
   if (/^f(Check|Obs|Know|Guide)$/.test(t.id) && SES && SES.role === 'teacher' && D) {
     store.setClass(SES.classId, { settings: { ...D.cls.settings, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } }).then(() => toast('저장했어요.', 'good'));
   }
+  if (t.name === 'sLogin' && SES && SES.role === 'teacher' && D) {
+    const m = t.value, patch = D.students.filter(s => !s.isTeacher && !s.pin).map(s => ({ id: s.id, pin: MN.randPin() }));
+    (async () => {
+      if (m === 'given' && patch.length) await store.patchStudents(SES.classId, patch);
+      await store.setClass(SES.classId, { settings: { ...D.cls.settings, loginMode: m } });
+      toast('저장했어요.' + (m === 'given' && patch.length ? ' 비밀번호가 없던 ' + patch.length + '명은 자동으로 만들었어요.' : ''), 'good');
+    })();
+  }
   if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.filter(x => !x.isTeacher).forEach(x => { U.sel[x.id] = true; }); render(true); }
 });
 document.addEventListener('input', e => {

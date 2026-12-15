@@ -14,6 +14,15 @@ const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종
 function lsj(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lss(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const myRooms = () => { const r = lsj('mn_rooms'); return Array.isArray(r) ? r.filter(x => x && x.id) : []; };
+const loginModeOf = cls => (cls && cls.settings && cls.settings.loginMode) || 'given';   // given=선생님이 정함(예전 방식) · own=학생이 직접 · device=번호만(기기 점유)
+const hasTPin = cls => !!(cls && cls.teacherPinHash);
+function devId() { let d = null; try { d = localStorage.getItem('mn_did'); } catch (e) {} if (!d) { d = 'd' + Array.from(crypto.getRandomValues(new Uint8Array(9))).map(x => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('mn_did', d); } catch (e) {} } return d; }
+const RC_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newRecovery() { const a = crypto.getRandomValues(new Uint8Array(12)); const s = Array.from(a).map(x => RC_CH[x % RC_CH.length]).join(''); return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8); }
+const normRc = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function recoveryModal(rc, title) {
+  showModal('<h3>' + (title || '🆘 반 복구 코드') + '</h3><p>컴퓨터를 바꾸거나 저장 공간이 지워져도 이 반을 다시 열 수 있는 <b>선생님만의 열쇠</b>예요. 지금 한 번만 보여 줘요.</p><div class="pinbox" style="font-size:26px;letter-spacing:3px;margin:10px 0;user-select:all">' + rc + '</div><p class="sub">종이에 적거나 사진으로 남겨 두세요. 학생에게는 알려 주지 마세요. 「선생님」 칸의 PIN 자리에 이 코드를 넣으면 열려요.</p><button class="btn pri big" data-act="closeModal">적어 뒀어요</button>');
+}
 function rememberDevice(ses, cls) {
   if (!ses || ses.demo || ses.role === 'demo' || !cls) return;
   if (ses.role === 'teacher') {
@@ -24,7 +33,7 @@ function rememberDevice(ses, cls) {
     if (lock) { if (d && d.role === 'teacher' && d.classId === ses.classId) lss('mn_dev', null); }
     else lss('mn_dev', { role: 'teacher', classId: ses.classId, store: ses.store });
   } else if (ses.role === 'student') {
-    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '' });
+    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '', did: ses.did || '' });
   }
 }
 function forgetDevice(classId, dropRoom) {
@@ -168,6 +177,7 @@ async function enterClass(ses) {
     if (SES && SES.role === 'student') {
       const me = stuById(SES.studentId);
       if (!me) { toast('명단에서 내 정보를 찾을 수 없어요. 선생님께 알려 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
+      if (SES.did && me.deviceId && me.deviceId !== SES.did) { toast('이 번호는 다른 기기에서 쓰고 있어요. 선생님께 말씀드려 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
       if (SES.pin && me.pin !== SES.pin) { toast('비밀번호가 바뀌었어요. 새 비밀번호로 다시 들어와 주세요.', 'bad'); forgetDevice(ses.classId); leave(); return; }
       if (me.isActive === false && SES.fromDevice) { /* 빠짐 상태여도 화면은 그대로 두고 안내만 */ }
     }
@@ -194,11 +204,11 @@ function homeView() {
    <div class="card"><h2>🧒 학생 입장</h2>
      <label class="f" for="jCode">반 코드</label><input id="jCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="선생님이 알려준 코드" value="${esc(U.joinCode)}">
      <label class="f" for="jNo">출석번호</label><input id="jNo" class="inp" inputmode="numeric" maxlength="3" placeholder="예: 7">
-     <label class="f" for="jPin">비밀번호 4자리</label><input id="jPin" class="inp pinbox" inputmode="numeric" maxlength="4" type="password" autocomplete="off">
+     <label class="f" for="jPin">비밀번호 4자리 <span class="sub">(필요한 반만 적어요)</span></label><input id="jPin" class="inp pinbox" inputmode="numeric" maxlength="4" type="password" autocomplete="off">
      <div style="margin-top:12px"><button class="btn pri big" data-act="studentLogin">들어가기</button></div></div>
    <div class="card"><h2>👩‍🏫 선생님</h2>
      <label class="f" for="tCode">반 코드</label><input id="tCode" class="inp" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="반을 만들 때 받은 코드">
-     <label class="f" for="tPin">선생님 PIN</label><input id="tPin" class="inp pinbox" inputmode="numeric" type="password" maxlength="8" autocomplete="off">
+     <label class="f" for="tPin">선생님 PIN 또는 복구 코드</label><input id="tPin" class="inp pinbox" type="password" maxlength="16" autocomplete="off">
      <div class="row" style="margin-top:12px"><button class="btn pri grow" data-act="teacherLogin">입장</button><button class="btn teal grow" data-act="openCreate">＋ 새 반 만들기</button></div></div>
    <div class="card"><h2>🎮 데모 체험</h2><p class="sub">학생 10명이 미리 들어 있는 연습 반이에요. 선생님 화면과 학생 화면을 번갈아 체험해 보세요. (이 기기에만 저장돼요)</p>
      <button class="btn blue big" data-act="startDemo">데모 시작하기</button></div>
@@ -242,7 +252,12 @@ function createForm() {
     <label class="chk"><input type="radio" name="cStore" value="cloud" checked> <span><b>☁ 클라우드(Firebase)</b> · 여러 기기가 실시간 연동</span></label>
     <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 시험용 (다른 기기에서 접속 불가)</span></label></div>`
       : `<div class="warn">☁ Firebase가 아직 연결되지 않아 <b>이 기기에만</b> 저장돼요. 학생이 각자 태블릿으로 들어오려면 README의 「Firebase 연결」을 먼저 해 주세요.</div>`}
-   <label class="f" for="cPin">선생님 PIN (숫자 4~8자리)</label><input id="cPin" class="inp pinbox" inputmode="numeric" maxlength="8" type="password" autocomplete="new-password" data-keep>
+   <label class="f">학생 로그인 방식</label>
+   <div class="col">
+    <label class="chk"><input type="radio" name="cLogin" value="device" checked> <span><b>번호만</b> · 먼저 들어온 기기가 그 번호를 차지해요 <span class="sub">(추천 · 외울 게 없어요)</span></span></label>
+    <label class="chk"><input type="radio" name="cLogin" value="own"> <span><b>학생이 직접 만들기</b> · 처음 들어올 때 비밀번호 4자리를 스스로 만들어요</span></label>
+    <label class="chk"><input type="radio" name="cLogin" value="given"> <span><b>선생님이 정해 주기</b> · 자동으로 만든 비밀번호를 카드로 나눠 줘요</span></label></div>
+   <label class="f" for="cPin">선생님 PIN <span class="sub">(선택 · 비워 두면 이 컴퓨터에서만 열려요)</span></label><input id="cPin" class="inp pinbox" inputmode="numeric" maxlength="8" type="password" autocomplete="new-password" data-keep placeholder="숫자 4~8자리 (없어도 돼요)">
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="cLock" data-keep> <span>🔒 열 때마다 PIN 묻기 <span class="sub">(여러 사람이 쓰는 컴퓨터라면 켜세요. 끄면 이 컴퓨터에서는 자동으로 열려요)</span></span></label>
    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeCreate">취소</button><button class="btn pri" data-act="createClass">반 만들기</button></div></div>`;
 }
@@ -266,27 +281,51 @@ async function doStudentLogin() {
   U.joinCode = code;
   if (!code) return toast('반 코드를 입력해 주세요.', 'bad');
   if (!no) return toast('출석번호를 입력해 주세요.', 'bad');
-  if (!/^\d{4}$/.test(pin)) return toast('비밀번호는 숫자 4자리예요.', 'bad');
   const f = await findClass(code);
   if (!f) { failLock(); return toast('반 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.', 'bad'); }
   if (f.cls.mode === 'lite') return toast('이 반은 라이트 모드예요. 선생님 화면에서 함께 진행해요.', 'bad');
+  const mode = loginModeOf(f.cls), did = devId();
   const state = await fetchState(f.st, code);
-  const s = state && state.students.find(x => x.number === no);
-  if (!s || s.pin !== pin) { failLock(); return toast('번호나 비밀번호가 맞지 않아요.', 'bad'); }
+  let s = state && state.students.find(x => x.number === no && !x.isTeacher);
+  if (!s) { failLock(); return toast('번호를 찾을 수 없어요. 번호를 다시 확인해 주세요.', 'bad'); }
   if (s.isActive === false) return toast('지금은 참여하지 않는 상태예요. 선생님께 물어보세요.', 'bad');
+  const reread = async () => { const st2 = await fetchState(f.st, code); return st2 && st2.students.find(x => x.id === s.id); };
+  let usePin = '';
+  if (mode === 'device') {
+    if (s.deviceId && s.deviceId !== did) return toast('이 번호는 다른 기기에서 쓰고 있어요. 내 번호가 맞다면 선생님께 말씀드려 주세요.', 'bad');
+    if (!s.deviceId) {
+      await f.st.patchStudents(code, [{ id: s.id, deviceId: did }]);
+      const s2 = await reread();
+      if (!s2 || s2.deviceId !== did) return toast('방금 다른 기기가 이 번호를 먼저 썼어요. 선생님께 말씀드려 주세요.', 'bad');
+    }
+  } else if (mode === 'own') {
+    if (!s.pin) {
+      if (!/^\d{4}$/.test(pin)) return toast('처음 들어왔네요! 비밀번호로 쓸 숫자 4자리를 아래 칸에 적어 주세요. 다른 곳에서 쓰는 번호는 쓰지 마세요.', 'bad');
+      await f.st.patchStudents(code, [{ id: s.id, pin }]);
+      const s2 = await reread();
+      if (!s2 || s2.pin !== pin) return toast('방금 다른 친구가 이 번호로 먼저 들어왔어요. 선생님께 말씀드려 주세요.', 'bad');
+      toast('비밀번호를 만들었어요. 잊어버리면 선생님께 물어보세요.', 'good');
+    } else if (s.pin !== pin) { failLock(); return toast('번호나 비밀번호가 맞지 않아요.', 'bad'); }
+    usePin = pin;
+  } else {
+    if (!/^\d{4}$/.test(pin)) return toast('비밀번호는 숫자 4자리예요.', 'bad');
+    if (s.pin !== pin) { failLock(); return toast('번호나 비밀번호가 맞지 않아요.', 'bad'); }
+    usePin = s.pin;
+  }
   loginFails.n = 0;
   U.stab = 'my';
-  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id, pin: s.pin });
+  await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id, pin: usePin, did: mode === 'device' ? did : '' });
 }
 
 async function doTeacherLogin() {
   if (lockedMsg()) return;
   const code = $('#tCode').value.trim().toUpperCase(), pin = $('#tPin').value.trim();
-  if (!code || !pin) return toast('반 코드와 PIN을 입력해 주세요.', 'bad');
+  if (!code || !pin) return toast('반 코드와 PIN(또는 복구 코드)을 입력해 주세요.', 'bad');
   const f = await findClass(code);
   if (!f) { failLock(); return toast('반 코드를 찾을 수 없어요.', 'bad'); }
-  const h = await hashPin(code, pin);
-  if (h !== f.cls.teacherPinHash) { failLock(); return toast('PIN이 맞지 않아요.', 'bad'); }
+  const okPin = hasTPin(f.cls) && await hashPin(code, pin) === f.cls.teacherPinHash;
+  const okRc = !okPin && f.cls.recoveryHash && await hashPin(code, normRc(pin)) === f.cls.recoveryHash;
+  if (!okPin && !okRc) { failLock(); return toast(hasTPin(f.cls) ? 'PIN이 맞지 않아요.' : '이 반은 PIN 없이 만들었어요. 만든 컴퓨터의 「내 반」에서 열거나, 복구 코드를 넣어 주세요.', 'bad'); }
   loginFails.n = 0; U.tab = 'dash';
   await enterClass({ role: 'teacher', classId: code, store: f.kind });
 }
@@ -296,17 +335,19 @@ async function doCreateClass() {
   const mode = ($('input[name=cMode]:checked') || {}).value || 'full';
   const kind = FB_CFG ? (($('input[name=cStore]:checked') || {}).value || 'cloud') : 'local';
   if (!name) return toast('반 이름을 입력해 주세요.', 'bad');
-  if (!/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리로 정해 주세요.', 'bad');
+  if (pin && !/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리예요. 없이 쓰려면 비워 두세요.', 'bad');
   let st; try { st = await getStore(kind); } catch (e) { return toast(e.message, 'bad'); }
   let code = '', tries = 0;
   try { do { code = newCode(); tries++; } while (await st.getClass(code) && tries < 10); }
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
-  const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: await hashPin(code, pin), dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3, pinLock: !!($('#cLock') && $('#cLock').checked) } };
+  const rc = pin ? '' : newRecovery();
+  const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: pin ? await hashPin(code, pin) : '', recoveryHash: rc ? await hashPin(code, normRc(rc)) : '', dailyMission: null,
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device' } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });
-  showModal('<h3>🎉 반이 만들어졌어요!</h3><p>학생들이 들어올 때 쓰는 <b>반 코드</b>예요. 꼭 적어 두세요.</p><div class="pinbox" style="font-size:38px;letter-spacing:8px;margin:10px 0">' + code + '</div><p class="sub">선생님 PIN은 다시 볼 수 없어요. 잊어버리면 새 반을 만들어야 해요.</p><button class="btn pri big" data-act="closeModal">시작하기</button>');
+  showModal('<h3>🎉 반이 만들어졌어요!</h3><p>학생들이 들어올 때 쓰는 <b>반 코드</b>예요. 꼭 적어 두세요.</p><div class="pinbox" style="font-size:38px;letter-spacing:8px;margin:10px 0">' + code + '</div><p class="sub">'+(pin ? '선생님 PIN은 다시 볼 수 없어요. 잊어버리면 설정에서 복구 코드로 새 PIN을 만들 수 있어요.' : 'PIN 없이 만든 반이라 <b>이 컴퓨터의 「내 반」</b>에서 열려요.')+'</p><button class="btn pri big" data-act="closeModal">시작하기</button>');
+  if (rc) setTimeout(() => recoveryModal(rc), 400);
 }
 
 /* ---------- 데모 ---------- */
