@@ -15,7 +15,7 @@ function teacherView() {
 function tDash() {
   const c = D.cls, stats = MN.stats(D);
   const cnt = k => stats.filter(x => x.color === k).length;
-  const link = location.origin + location.pathname + '?c=' + c.joinCode;
+  const link = joinLink(c.joinCode);
   const order = { red: 0, yellow: 1, green: 2 };
   const rows = stats.slice().sort((a, b) => order[a.color] - order[b.color] || b.days - a.days).map(x => {
     const g = stuById(x.id);
@@ -28,8 +28,10 @@ function tDash() {
   const prev = { active: 'setup', voting: 'active', revealed: 'voting' }[c.status];
   return `<div class="card"><div class="row sp"><h2>${esc(c.name)}</h2><span class="pill">${STATUS_NAME[c.status]}</span></div>
     ${isLite() ? '<div class="info">라이트 모드: 학생 기기 없이 선생님 화면으로 운영해요. 칭찬 스티커로 활동을 기록하고, 「📺 발표」에서 비밀 확인과 피날레를 진행하세요.</div>' :
-      `<div class="row"><div class="grow"><div class="sub">학생 입장 코드</div><div style="font-size:34px;font-weight:900;letter-spacing:6px">${esc(c.joinCode)}</div></div><div class="col"><button class="btn sm" data-act="copyLink" data-v="${esc(link)}">🔗 입장 링크 복사</button><button class="btn sm" data-act="copyLink" data-v="${esc(c.joinCode)}">코드 복사</button></div></div>
-      <div class="sub" style="margin-top:6px">입장 링크를 열면 반 코드가 자동으로 채워져요. QR코드가 필요하면 이 링크로 QR 생성 사이트에서 만들어 붙여 주세요.</div>`}
+      `<div class="row"><div class="grow"><div class="sub">학생 입장 코드</div><div style="font-size:34px;font-weight:900;letter-spacing:6px">${esc(c.joinCode)}</div>
+        <div class="col" style="margin-top:8px"><button class="btn sm pri" data-act="showQr">📱 QR로 크게 보기 (TV용)</button><button class="btn sm" data-act="copyLink" data-v="${esc(link)}">🔗 입장 링크 복사</button><button class="btn sm" data-act="copyLink" data-v="${esc(c.joinCode)}">코드 복사</button></div></div>
+        <div class="qrbox">${qrSvg(link, 132)}</div></div>
+      <div class="sub" style="margin-top:6px">학생이 태블릿 카메라로 QR을 찍으면 우리 반 입장 화면이 열리고 반 코드가 자동으로 채워져요. 번호와 비밀번호는 학생이 직접 넣어요.</div>`}
     <div class="row" style="margin-top:12px">${prev ? `<button class="btn sm" data-act="setStatus" data-s="${prev}">↩ 이전 단계</button>` : ''}${next ? `<button class="btn pri" data-act="setStatus" data-s="${next[0]}">${next[1]}</button>` : ''}</div>
     ${noMatch && c.status === 'setup' ? '<div class="warn">아직 마니또 매칭이 없어요. 「👥 명단·매칭」 탭에서 학생 명단을 넣고 뽑기를 해 주세요.</div>' : ''}</div>
   <div class="card"><h2>🚦 신호등 모니터링</h2>
@@ -212,6 +214,13 @@ async function teacherAction(a, el) {
   switch (a) {
     case 'tab': U.tab = el.dataset.t; render(true); break;
     case 'toggleReveal': U.reveal = !U.reveal; render(true); break;
+    case 'showQr': {
+      const link = joinLink(D.cls.joinCode);
+      showModal(`<div style="text-align:center"><h3>📱 ${esc(D.cls.name)} 입장 QR</h3><div class="qrflex"><div class="qrbig">${qrSvg(link, 360)}</div>
+        <div class="qrtxt"><p style="margin:0 0 2px">태블릿 카메라로 찍어 주세요</p><div style="font-size:30px;font-weight:900;letter-spacing:6px">${esc(D.cls.joinCode)}</div>
+        <p class="sub" style="margin:6px 0 10px">찍어도 반 코드만 채워져요. 번호와 비밀번호를 넣어야 들어갈 수 있어요.</p>
+        <button class="btn pri" data-act="closeModal">닫기</button></div></div></div>`, false); break;
+    }
     case 'copyLink': try { await navigator.clipboard.writeText(el.dataset.v); toast('복사했어요.', 'good'); } catch (e) { prompt('복사해서 쓰세요', el.dataset.v); } break;
     case 'setStatus': {
       const s = el.dataset.s;
@@ -320,6 +329,6 @@ async function teacherAction(a, el) {
 function printPins() {
   const code = D.cls.joinCode;
   let pa = $('#printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
-  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><p style="text-align:center">접속 후 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
+  pa.innerHTML = `<h2 style="text-align:center">우리 반 마니또 · 입장 카드 (${esc(D.cls.name)})</h2><div style="text-align:center">${qrSvg(joinLink(code), 120)}</div><p style="text-align:center">QR을 찍거나 접속한 뒤 「학생 입장」에서 반 코드 · 출석번호 · 비밀번호를 입력해요. 비밀번호는 친구에게 알려 주지 마세요!</p><div class="pinsheet">${D.students.map(s => `<div class="pincard">반 코드 <b>${esc(code)}</b>${s.number}번 ${esc(s.name)}<div class="pn">${esc(s.pin)}</div></div>`).join('')}</div>`;
   window.print();
 }

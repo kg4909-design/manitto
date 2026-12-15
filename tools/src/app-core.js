@@ -66,6 +66,16 @@ function toast(msg, type) {
   d.textContent = msg; if (type) d.className = type; box.appendChild(d);
   setTimeout(() => { d.remove(); }, type === 'bad' ? 5200 : 3000);
 }
+
+/* ---------- QR 코드 (외부 서비스 없이 이 기기에서 직접 만듦 · 학생 정보는 들어가지 않고 반 코드만 들어가요) ---------- */
+function joinLink(code) { return location.origin + location.pathname + '?c=' + encodeURIComponent(code); }
+function qrSvg(text, px) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 4; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+  const w = n + m * 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="입장 QR코드"><rect width="${w}" height="${w}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
 function showModal(html, wide) {
   const m = $('#modal'); m.classList.toggle('wide', !!wide);
   m.innerHTML = '<div class="box">' + html + '</div>'; m.classList.add('on');

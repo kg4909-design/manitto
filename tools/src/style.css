@@ -147,3 +147,11 @@ textarea.inp{min-height:90px;resize:vertical}
 #printArea{display:none}
 @media (max-width:560px){#app{padding-left:8px;padding-right:8px}.holdname{font-size:36px}.top .logo{font-size:18px}.pinsheet{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.qrbox{flex:none;background:#fff;border:2px solid #f2d9b8;border-radius:12px;padding:4px;line-height:0}
+.qrbox svg{width:132px;height:132px;max-width:30vw;max-height:30vw}
+.qrbig{display:flex;justify-content:center;line-height:0}
+.qrflex{display:flex;flex-wrap:wrap;gap:12px 22px;justify-content:center;align-items:center}
+.qrtxt{flex:1 1 220px;max-width:340px}
+.qrbig svg{width:min(360px,72vw,60vh);height:auto;border:3px solid #f2d9b8;border-radius:16px}
+@media (max-height:520px){.qrbig svg{width:min(260px,40vw,64vh)}}

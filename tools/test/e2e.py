@@ -226,7 +226,9 @@ with sync_playwright() as p:
     # --- 새 반 만들기(라이트 모드) → 명단 붙여넣기 → 뽑기 → 한 명씩 확인
     pg.set_viewport_size({'width': 1024, 'height': 768})
     pg.click('[data-act=logout]'); pg.click('[data-act=openCreate]')
-    pg.fill('#cName', '2학년 3반'); pg.locator('input[name=cMode][value=lite]').check(); pg.fill('#cPin', '4321')
+    pg.fill('#cName', '2학년 3반'); pg.locator('input[name=cMode][value=lite]').check()
+    if pg.locator('input[name=cStore][value=local]').count(): pg.locator('input[name=cStore][value=local]').check()  # Firebase 설정이 있으면 기본이 클라우드 → 샌드박스는 접속 불가라 '이 기기만'으로
+    pg.fill('#cPin', '4321')
     pg.click('[data-act=createClass]'); pg.wait_for_selector('#modal.on')
     code = pg.locator('#modal .pinbox').inner_text().strip()
     check('새 반 코드 발급(6자)', len(code) == 6, code)
