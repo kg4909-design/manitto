@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마니또 연결 시험 (학교 와이파이용)</title>
+<style>
+  body{font-family:system-ui,"Malgun Gothic",sans-serif;margin:0;padding:16px 16px 40px;background:#fff8ef;color:#3b2a1a;line-height:1.5}
+  h1{font-size:20px;margin:0 0 4px}
+  .card{background:#fff;border:2px solid #f2d9b8;border-radius:14px;padding:14px;margin:12px 0}
+  button{font-size:18px;padding:12px 18px;border-radius:12px;border:0;background:#ff8a3d;color:#fff;font-weight:700;margin:4px 4px 4px 0}
+  button.sub{background:#fff;color:#8a5a2b;border:2px solid #f2d9b8}
+  input{font-size:20px;padding:10px;border:2px solid #f2d9b8;border-radius:10px;width:100%;box-sizing:border-box;margin:4px 0 8px}
+  .big{font-size:44px;font-weight:800;letter-spacing:6px;text-align:center;margin:8px 0}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{border-bottom:1px solid #f2d9b8;padding:6px 4px;text-align:left}
+  .ok{color:#1b8a3a;font-weight:700}.bad{color:#c0392b;font-weight:700}.warn{color:#b8860b;font-weight:700}
+  .muted{color:#8a7a6a;font-size:14px}
+  #log{font-size:13px;white-space:pre-wrap;max-height:160px;overflow:auto;background:#faf3e8;border-radius:8px;padding:8px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<h1>🔌 마니또 연결 시험</h1>
+<div class="muted">학생 이름·기록은 오가지 않아요. 연결이 되는지, 얼마나 빠른지만 봐요.</div>
+
+<div id="start" class="card">
+  <button id="bT">👩‍🏫 선생님 PC로 시작</button>
+  <button id="bS" class="sub">🧒 학생 태블릿으로 참여</button>
+</div>
+
+<div id="tView" class="card hide">
+  <div>학생 태블릿에서 이 주소를 열고 아래 코드를 넣으세요.</div>
+  <div class="big" id="code">----</div>
+  <div class="muted" id="tState">서버에 연결하는 중…</div>
+  <h3 style="margin:12px 0 4px">연결된 기기 <span id="cnt">0</span>대</h3>
+  <table><thead><tr><th>이름</th><th>응답속도</th><th>연결 방식</th><th>상태</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="muted" style="margin-top:8px">
+    연결 방식: <b>직접</b>(host/srflx) = 학교 와이파이 안에서 서로 바로 연결 · <b>중계</b>(relay) = 외부 중계 서버를 거침.<br>
+    응답속도 100ms 이하면 수업에 충분해요.
+  </div>
+</div>
+
+<div id="sView" class="card hide">
+  <label>선생님 화면의 코드 4글자</label>
+  <input id="sCode" maxlength="4" autocapitalize="characters" placeholder="예: K7QM">
+  <label>내 이름(번호)</label>
+  <input id="sName" maxlength="10" placeholder="예: 7번">
+  <button id="bJoin">연결하기</button>
+  <div id="sState" class="muted" style="margin-top:8px"></div>
+</div>
+
+<div class="card"><b>기록</b><div id="log"></div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.3/dist/peerjs.min.js"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const Q=new URLSearchParams(location.search);
+  // 시험용: ?host=localhost&port=9000&path=/&secure=0 으로 자체 서버 지정 (기본은 PeerJS 무료 서버)
+  const OPT={debug:0};
+  if(Q.get('host')){OPT.host=Q.get('host');OPT.port=+(Q.get('port')||9000);OPT.path=Q.get('path')||'/';OPT.secure=Q.get('secure')==='1';}
+  const PREFIX='mntp-';
+  const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const log=m=>{const l=$('log');l.textContent=new Date().toLocaleTimeString()+'  '+m+'\n'+l.textContent;};
+  const conns=new Map(); // id -> {conn,name,rtt,type,state}
+  window.__conns=conns; window.__log=()=>$('log').textContent;
+
+  $('bT').onclick=()=>{$('start').classList.add('hide');$('tView').classList.remove('hide');startTeacher();};
+  $('bS').onclick=()=>{$('start').classList.add('hide');$('sView').classList.remove('hide');};
+
+  function newCode(){let s='';for(let i=0;i<4;i++)s+=ALPHA[Math.floor(Math.random()*ALPHA.length)];return s;}
+
+  // ---------- 선생님 ----------
+  function startTeacher(){
+    const code=Q.get('code')||newCode();
+    const peer=new Peer(PREFIX+code,OPT);
+    peer.on('open',()=>{$('code').textContent=code;$('tState').textContent='✅ 중개 서버에 등록됨 · 학생을 기다리는 중';log('선생님 준비 완료 코드='+code);});
+    peer.on('error',e=>{
+      log('오류: '+e.type);
+      if(e.type==='unavailable-id'){location.search='';}
+      else $('tState').innerHTML='<span class="bad">중개 서버 연결 실패: '+e.type+'</span>';
+    });
+    peer.on('disconnected',()=>{$('tState').innerHTML='<span class="warn">중개 서버와 끊겼어요 (이미 연결된 기기는 유지). 5초 뒤 다시 연결해요…</span>';setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect();}catch(e){}},5000);});
+    peer.on('connection',conn=>{
+      const rec={conn,name:(conn.metadata&&conn.metadata.name)||'?',rtt:null,type:'확인중',state:'연결중',last:Date.now()};
+      conns.set(conn.peer,rec);
+      conn.on('open',()=>{rec.state='연결됨';log(rec.name+' 연결됨');render();});
+      conn.on('data',d=>{if(d&&d.t==='pong'){rec.rtt=Date.now()-d.ts;rec.last=Date.now();if(rec.state==='응답없음'){rec.state='연결됨';log(rec.name+' 다시 응답');}render();}});
+      conn.on('close',()=>{rec.state='끊김';log(rec.name+' 끊김');render();});
+      conn.on('error',e=>{log(rec.name+' 오류 '+e);});
+      render();
+    });
+    setInterval(()=>{conns.forEach(r=>{if(r.state==='연결됨'||r.state==='응답없음'){try{r.conn.send({t:'ping',ts:Date.now()});}catch(e){}}
+      if(r.state==='연결됨'&&Date.now()-r.last>8000){r.state='응답없음';log(r.name+' 응답 없음(8초)');render();}});},2000);
+    setInterval(()=>conns.forEach(r=>{if(r.state==='연결됨')probeType(r);}),5000);
+  }
+  async function probeType(r){
+    try{
+      const pc=r.conn.peerConnection; if(!pc)return;
+      const st=await pc.getStats(); let sel=null; const cand={};
+      st.forEach(s=>{ if(s.type==='local-candidate'||s.type==='remote-candidate')cand[s.id]=s; });
+      st.forEach(s=>{ if(s.type==='transport'&&s.selectedCandidatePairId){sel=st.get(s.selectedCandidatePairId);} });
+      if(!sel){st.forEach(s=>{if(s.type==='candidate-pair'&&(s.selected||s.state==='succeeded'&&s.nominated))sel=s;});}
+      if(sel){const l=cand[sel.localCandidateId],m=cand[sel.remoteCandidateId];
+        const t=[l&&l.candidateType,m&&m.candidateType].filter(Boolean);
+        r.type=t.includes('relay')?'relay':(t.join('/')||'확인중'); render();}
+    }catch(e){}
+  }
+  function render(){
+    let n=0,html='';
+    conns.forEach(r=>{
+      if(r.state==='연결됨')n++;
+      const rt=r.rtt==null?'-':(r.rtt+'ms');
+      const rc=r.rtt==null?'':(r.rtt<=100?'ok':r.rtt<=300?'warn':'bad');
+      const direct=r.type==='relay'?'<span class="warn">중계(relay)</span>':(r.type==='확인중'?'확인중':'<span class="ok">직접('+r.type+')</span>');
+      const sc=r.state==='연결됨'?'ok':((r.state==='끊김'||r.state==='응답없음')?'bad':'warn');
+      html+='<tr><td>'+esc(r.name)+'</td><td class="'+rc+'">'+rt+'</td><td>'+direct+'</td><td class="'+sc+'">'+r.state+'</td></tr>';
+    });
+    $('rows').innerHTML=html;$('cnt').textContent=n;
+  }
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // ---------- 학생 ----------
+  let sPeer=null,sConn=null,tries=0;
+  $('bJoin').onclick=()=>{
+    const code=$('sCode').value.trim().toUpperCase(),name=$('sName').value.trim()||'이름없음';
+    if(code.length!==4){$('sState').innerHTML='<span class="bad">코드는 4글자예요.</span>';return;}
+    join(code,name);
+  };
+  if(Q.get('join')){ // 자동 시험용: ?join=코드&name=이름
+    $('start').classList.add('hide');$('sView').classList.remove('hide');
+    $('sCode').value=Q.get('join');$('sName').value=Q.get('name')||'';setTimeout(()=>$('bJoin').click(),200);
+  }
+  function join(code,name){
+    $('sState').textContent='중개 서버에 연결하는 중…';
+    if(sPeer){try{sPeer.destroy();}catch(e){}}
+    sPeer=new Peer(OPT);
+    sPeer.on('open',()=>{
+      $('sState').textContent='선생님을 찾는 중…';
+      sConn=sPeer.connect(PREFIX+code,{reliable:true,metadata:{name}});
+      const t=setTimeout(()=>{if(!sConn.open){$('sState').innerHTML='<span class="bad">20초 안에 연결되지 않았어요.</span> 코드를 확인하거나 와이파이를 확인해 주세요.';log('연결 시간 초과');}},20000);
+      sConn.on('open',()=>{clearTimeout(t);tries=0;$('sState').innerHTML='<span class="ok">✅ 연결됨! 이 화면을 켜 둔 채로 기다려 주세요.</span>';log('선생님과 연결됨');});
+      sConn.on('data',d=>{if(d&&d.t==='ping'){sConn.send({t:'pong',ts:d.ts});}});
+      sConn.on('close',()=>{$('sState').innerHTML='<span class="warn">연결이 끊겼어요. 다시 연결하는 중…</span>';log('끊김→재시도');if(tries++<5)setTimeout(()=>join(code,name),1500);});
+      sConn.on('error',e=>{log('연결 오류 '+(e.type||e));if(e.type==='peer-unavailable')$('sState').innerHTML='<span class="bad">그 코드의 선생님을 찾을 수 없어요. 코드를 다시 확인해 주세요.</span>';});
+    });
+    sPeer.on('error',e=>{log('오류: '+e.type);
+      $('sState').innerHTML='<span class="bad">'+(e.type==='peer-unavailable'?'그 코드의 선생님을 찾을 수 없어요. 코드를 다시 확인해 주세요.':'연결 실패: '+e.type)+'</span>';});
+  }
+  window.__tState=()=>({n:[...conns.values()].filter(r=>r.state==='연결됨').length,rows:[...conns.values()].map(r=>({name:r.name,rtt:r.rtt,type:r.type,state:r.state}))});
+})();
+</script>
+</body>
+</html>
