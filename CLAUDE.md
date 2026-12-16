@@ -57,3 +57,4 @@
 - 명단 표 이름 칸에 접속 상태 줄이 붙어 시험은 첫 줄만 읽는다(`roster.py`).
 - [Firebase 제거 2026-12-16] 사용자 결정으로 클라우드 저장 선택지·`MNS.firebase`·`firebase-config.js`·`firestore.rules`를 없앴다(학생 이름이 인터넷 서버에 올라가지 않게). 옛 `store:'cloud'` 방은 열리지 않고 안내 후 정리된다. Firebase 콘솔의 옛 프로젝트(manitto-ce33c)는 선생님이 직접 삭제해야 한다. 되돌리려면 git 기록에서 복원.
 - [엑셀 명단] `app-extra.js`의 `rosterFromFile`: .xlsx는 외부 라이브러리 없이 zip을 직접 풀어(`DecompressionStream`) 첫 시트를 읽고, 제목 줄(번호·이름·성별)이 있으면 그 칸을, 없으면 이름·성별 순서로 읽어 기존 `addRoster`에 넘긴다(번호 중복·성별 오류 안내도 그대로). 시험: `xlsx.py`. 양식은 `roster-template.xlsx`(openpyxl로 만든 정적 파일, 둘째 시트는 작성 방법).
+- [접속 표시 2026-12-16] 명단에는 「마지막 접속」과 「오늘 안 들어온 친구」만 둔다(실시간 「접속 중」 표시는 사용자 결정으로 뺌). 상단 「📡 N명 연결」은 학교망 연결 확인용이라 유지, 5초 연결 확인은 재연결에 필요해 그대로. 시험: `extra.py`가 「접속 중」 없음을 확인.

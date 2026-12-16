@@ -4935,7 +4935,6 @@ function touchSeen() {   // 학생 기기가 가끔 「나 왔어요」를 남�
   try { store.patchStudents(SES.classId, [{ id: SES.studentId, lastSeenAt: Date.now() }]); } catch (e) {}
 }
 function seenTxt(s) {
-  if (U.online && U.online[s.id]) return '<span class="pill g">🟢 접속 중</span>';
   if (!s.lastSeenAt) return '<span class="sub">아직 안 들어왔어요</span>';
   return '<span class="sub">마지막 접속 ' + ago(s.lastSeenAt) + '</span>';
 }
