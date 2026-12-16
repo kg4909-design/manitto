@@ -61,6 +61,7 @@ document.addEventListener('change', e => {
       toast('저장했어요.' + (m === 'given' && patch.length ? ' 비밀번호가 없던 ' + patch.length + '명은 자동으로 만들었어요.' : ''), 'good');
     })();
   }
+  if (t.id === 'rosterFile' && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; rosterFromFile(f); }
   if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.filter(x => !x.isTeacher).forEach(x => { U.sel[x.id] = true; }); render(true); }
 });
 document.addEventListener('input', e => {

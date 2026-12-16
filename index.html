@@ -222,8 +222,6 @@ label.f{font-weight:inherit;color:#3b4a6b}
 <div id="app"></div>
 <div id="modal"></div>
 <div id="toast"></div>
-<!-- Firebase 연결 설정(선택). 비어 있어도 앱은 「이 기기 저장 모드」로 동작해요. -->
-<script src="firebase-config.js"></script>
 <script>
 /* ===== 배우자교실 공통 브랜드 모듈 (모든 게임에 같은 파일을 넣어 쓰세요) =====
    1) 인트로: 배우자교실 로고가 나타났다 사라짐 (터치하면 바로 넘김)
@@ -3234,7 +3232,7 @@ var qrcode = function() {
 
 /* 데이터 저장 계층: 같은 모양의 두 가지 저장소
    - local    : 이 기기(브라우저)에만 저장. Firebase 없이도 데모·시험 가능. 같은 기기의 다른 탭과는 실시간 동기화.
-   - firebase : Firestore에 저장. 여러 기기(교사 PC, 학생 태블릿)가 실시간으로 연동. */
+   - p2p 방식은 교사 PC의 local 저장소를 쓰고 학생 기기와는 p2p.js로 직접 연결해요. (Firebase 클라우드 저장은 2026-12-16에 제거) */
 (function (root) {
   'use strict';
   var S = {};
@@ -3293,73 +3291,6 @@ var qrcode = function() {
         (listeners[id] = listeners[id] || []).push(cb);
         var c = load().classes[id]; setTimeout(function () { cb(c ? toState(c) : null); }, 0);
         return function () { listeners[id] = (listeners[id] || []).filter(function (x) { return x !== cb; }); };
-      }
-    };
-  };
-
-  /* ================= Firebase(Firestore) 저장소 ================= */
-  S.firebase = async function (cfg, onError) {
-    var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    var A = await import(base + 'firebase-app.js');
-    var F = await import(base + 'firebase-firestore.js');
-    var app = A.getApps().length ? A.getApp() : A.initializeApp(cfg);
-    var db = F.getFirestore(app);
-    var dref = function (id) { return F.doc(db, 'classes', id); };
-    var cref = function (id, n) { return F.collection(db, 'classes', id, n); };
-    async function batchAll(ops) {   // 400개씩 끊어서 안전하게 쓰기
-      for (var i = 0; i < ops.length; i += 400) {
-        var b = F.writeBatch(db);
-        ops.slice(i, i + 400).forEach(function (f) { f(b); });
-        await b.commit();
-      }
-    }
-    return {
-      name: 'cloud',
-      getClass: async function (id) { var s = await F.getDoc(dref(id)); return s.exists() ? s.data() : null; },
-      createClass: async function (cls, students) {
-        var ops = [function (b) { b.set(dref(cls.id), clean(cls)); }];
-        students.forEach(function (s) { ops.push(function (b) { b.set(F.doc(db, 'classes', cls.id, 'students', s.id), clean(s)); }); });
-        await batchAll(ops);
-      },
-      setClass: async function (id, p) { await F.updateDoc(dref(id), clean(p)); },
-      putStudents: async function (id, list) {
-        await batchAll(list.map(function (s) { return function (b) { b.set(F.doc(db, 'classes', id, 'students', s.id), clean(s)); }; }));
-      },
-      patchStudents: async function (id, list) {
-        await batchAll(list.map(function (p) { return function (b) { b.set(F.doc(db, 'classes', id, 'students', p.id), clean(p), { merge: true }); }; }));
-      },
-      delStudent: async function (id, sid) { await F.deleteDoc(F.doc(db, 'classes', id, 'students', sid)); },
-      addBL: async function (id, x) { await F.setDoc(F.doc(db, 'classes', id, 'blacklists', x.id), clean(x)); },
-      delBL: async function (id, bid) { await F.deleteDoc(F.doc(db, 'classes', id, 'blacklists', bid)); },
-      putLog: async function (id, l) { await F.setDoc(F.doc(db, 'classes', id, 'logs', l.id), clean(l)); },
-      patchLog: async function (id, lid, p) { await F.updateDoc(F.doc(db, 'classes', id, 'logs', lid), clean(p)); },
-      delLog: async function (id, lid) { await F.deleteDoc(F.doc(db, 'classes', id, 'logs', lid)); },
-      deleteClass: async function (id) {
-        var names = ['students', 'blacklists', 'logs'], ops = [];
-        for (var i = 0; i < names.length; i++) {
-          var snap = await F.getDocs(cref(id, names[i]));
-          snap.forEach(function (d) { ops.push(function (b) { b.delete(d.ref); }); });
-        }
-        ops.push(function (b) { b.delete(dref(id)); });
-        await batchAll(ops);
-      },
-      subscribe: function (id, cb) {
-        var cls = null, st = [], bl = [], lg = [], ready = {}, timer = 0;
-        var emit = function () {
-          if (!(ready.c && ready.s && ready.b && ready.l)) return;
-          clearTimeout(timer);
-          timer = setTimeout(function () {
-            cb(cls ? { cls: cls, students: st.slice().sort(byNo), blacklists: bl, logs: lg.slice().sort(byTime) } : null);
-          }, 30);
-        };
-        var err = function (e) { if (onError) onError(e); };
-        var un = [
-          F.onSnapshot(dref(id), function (s) { cls = s.exists() ? s.data() : null; ready.c = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'students'), function (s) { st = s.docs.map(function (d) { return d.data(); }); ready.s = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'blacklists'), function (s) { bl = s.docs.map(function (d) { return d.data(); }); ready.b = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'logs'), function (s) { lg = s.docs.map(function (d) { return d.data(); }); ready.l = 1; emit(); }, err)
-        ];
-        return function () { clearTimeout(timer); un.forEach(function (f) { f(); }); };
       }
     };
   };
@@ -3679,7 +3610,6 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = MN.DAY;
-const FB_CFG = (window.MANITTO_FIREBASE && window.MANITTO_FIREBASE.apiKey) ? window.MANITTO_FIREBASE : null;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종 투표', revealed: '공개 완료' };
 
@@ -3733,11 +3663,7 @@ async function getStore(kind, ses) {
     if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, ses.cred || {});
     return stores[k];
   }
-  if (kind === 'cloud') {
-    if (!FB_CFG) throw new Error('Firebase 설정(firebase-config.js)이 비어 있어요.');
-    if (!stores.cloud) stores.cloud = await MNS.firebase(FB_CFG, e => toast('Firebase 오류: ' + (e.code || e.message), 'bad'));
-    return stores.cloud;
-  }
+  if (kind === 'cloud') throw new Error('클라우드 저장 방식은 더 이상 쓰지 않아요. 새 반을 만들어 주세요.');
   if (!stores.local) stores.local = MNS.local();
   return stores.local;
 }
@@ -3904,7 +3830,7 @@ function fetchState(st, id) {
 
 /* ---------- 홈 ---------- */
 function homeView() {
-  const cloud = FB_CFG ? '<span class="pill g">☁ 클라우드 연결됨</span>' : '<span class="pill y">💾 이 기기 저장 모드</span>';
+  const cloud = '<span class="pill g">🔒 학생 정보는 선생님 컴퓨터에만</span>';
   return `<div class="hero"><div class="big">🧚</div><h1>우리 반 비밀 천사<br>마니또</h1><div class="sub">몰래 배려하고, 추리하고, 마지막에 깜짝 공개! ${cloud}</div></div>
   ${U.creating ? createForm() : ''}
   ${myRoomsHTML()}
@@ -3959,8 +3885,7 @@ function createForm() {
    </div>
    <label class="f">학생 정보 저장 위치</label><div class="col">
     <label class="chk"><input type="radio" name="cStore" value="p2p" checked> <span><b>📡 선생님 컴퓨터에만 저장</b> <span class="sub">(추천)</span> · 학생 이름·기록이 인터넷 서버에 올라가지 않아요. 수업 시간에 이 화면을 열어 두세요.</span></label>
-    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 혼자 해 보는 시험용 (학생 태블릿 접속 불가)</span></label>
-    ${FB_CFG ? '<label class="chk"><input type="radio" name="cStore" value="cloud"> <span><b>☁ 클라우드(Firebase)</b> · 이름이 인터넷 서버에 저장돼요. 실제 학생 이름에는 권장하지 않아요.</span></label>' : ''}</div>
+    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 혼자 해 보는 시험용 (학생 태블릿 접속 불가)</span></label></div>
    <label class="f" for="cKeep">자동 삭제 <span class="sub">(📡 선택 시 · 마지막 활동 뒤 이 기간이 지나면 선생님 컴퓨터에서 지워요)</span></label>
    <select id="cKeep" class="inp" data-keep><option value="7">7일</option><option value="14">14일</option><option value="30" selected>30일</option><option value="90">90일</option></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="cAskName" checked data-keep> <span><b>번호와 함께 이름도 입력</b> <span class="sub">(번호를 잘못 누르는 실수를 막아요 · 추천)</span></span></label>
@@ -3979,10 +3904,10 @@ function failLock() { loginFails.n++; if (loginFails.n >= 5) { loginFails.until 
 function lockedMsg() { if (Date.now() < loginFails.until) { toast('여러 번 틀렸어요. ' + Math.ceil((loginFails.until - Date.now()) / 1000) + '초 뒤에 다시 해 보세요.', 'bad'); return true; } return false; }
 
 async function findClass(code) {
-  const kinds = FB_CFG ? ['cloud', 'local'] : ['local'];
+  const kinds = ['local'];
   for (const k of kinds) {
     try { const st = await getStore(k); const cls = await st.getClass(code); if (cls) return { cls, kind: k, st }; }
-    catch (e) { if (k === 'cloud') toast('클라우드에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
+    catch (e) { /* 다음 저장소 확인 */ }
   }
   return null;
 }
@@ -4065,7 +3990,7 @@ async function doTeacherLogin() {
 async function doCreateClass() {
   const name = $('#cName').value.trim(), pin = $('#cPin').value.trim();
   const mode = ($('input[name=cMode]:checked') || {}).value || 'full';
-  const sel = ($('input[name=cStore]:checked') || {}).value || 'p2p', kind = sel === 'cloud' && FB_CFG ? 'cloud' : 'local', net = sel === 'p2p' ? 'p2p' : '';
+  const sel = ($('input[name=cStore]:checked') || {}).value || 'p2p', kind = 'local', net = sel === 'p2p' ? 'p2p' : '';
   if (!name) return toast('반 이름을 입력해 주세요.', 'bad');
   if (pin && !/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리예요. 없이 쓰려면 비워 두세요.', 'bad');
   let st; try { st = await getStore(kind); } catch (e) { return toast(e.message, 'bad'); }
@@ -4204,9 +4129,9 @@ function tRoster() {
   const issues = U.showCheck ? MN.validate(D.students, D.blacklists) : null;
   const noTarget = actAll.filter(s => !s.targetStudentId);
   return `<div class="card"><h2>1️⃣ 학생 명단</h2>
-    <div class="sub">학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
+    <div class="sub">엑셀 양식(번호·이름·성별)을 채워 <b>「엑셀 파일 올리기」</b>로 올리면 자동으로 들어가요. 또는 학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
     <textarea id="rosterTx" class="inp" data-keep placeholder="1	가온	남&#10;2	나래	여&#10;3 다솜 여 4821"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addRoster">명단에 추가</button>${sts.length && !isLite() ? '<button class="btn" data-act="printPins">🖨 비밀번호 카드 인쇄</button>' : ''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addRoster">명단에 추가</button><button class="btn" data-act="pickRoster">📄 엑셀 파일 올리기</button><a class="btn" href="roster-template.xlsx" download="마니또_명단양식.xlsx" style="text-decoration:none">⬇ 엑셀 양식 받기</a><input type="file" id="rosterFile" accept=".xlsx,.csv,.tsv,.txt" hidden>${sts.length && !isLite() ? '<button class="btn" data-act="printPins">🖨 비밀번호 카드 인쇄</button>' : ''}</div>
     ${U.rosterErr ? `<div class="err">${U.rosterErr}</div>` : ''}
     ${sts.length ? `<div class="row" style="margin-top:10px"><span class="sub grow">${sts.length}명 · 남 ${sts.filter(x => x.gender === '남').length} · 여 ${sts.filter(x => x.gender === '여').length}${sts.some(x => !x.gender) ? ' · 성별 미입력 ' + sts.filter(x => !x.gender).length : ''}</span>
       <button class="btn sm danger" data-act="delSelected" ${selN ? '' : 'disabled'}>선택한 ${selN}명 삭제</button><button class="btn sm danger" data-act="delAllStudents">명단 전체 삭제</button></div>
@@ -5101,8 +5026,86 @@ function feelTeacherHTML() {
     ${ls.length ? `<h3>💌 담아 둔 마음 편지 ${ls.length}통</h3><div class="sub">공개 단계가 되면 받는 친구에게 전해져요. 이상한 내용이 있으면 지울 수 있어요.</div>${ls.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${secret(l.fromStudentId)} → ${secret(l.toStudentId)}</span><br>${esc(l.content)} <button class="btn sm danger" data-act="delLetter" data-id="${l.id}">지우기</button></div>`).join('')}` : ''}</div>`;
 }
 
+
+/* ===== 엑셀(.xlsx)·CSV 명단 올리기 (외부 서비스 없이 이 기기 안에서 읽어요) ===== */
+async function xlInflate(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저에서는 엑셀 파일을 읽을 수 없어요. 엑셀에서 「CSV로 저장」한 파일을 올려 주세요.');
+  const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(bytes); w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+async function xlUnzip(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf), out = {};
+  let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('엑셀(.xlsx) 파일이 아니에요.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + el + cl;
+    if (!/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(name)) continue;
+    const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u.subarray(ds, ds + csz);
+    out[name] = new TextDecoder().decode(method === 0 ? raw : await xlInflate(raw));
+  }
+  return out;
+}
+function xlRows(files) {
+  const P = x => new DOMParser().parseFromString(x, 'application/xml');
+  const ss = files['xl/sharedStrings.xml'] ? [...P(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const names = Object.keys(files).filter(k => /worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
+  if (!names.length) throw new Error('엑셀 안에서 표를 찾지 못했어요.');
+  const rows = [];
+  [...P(files[names[0]]).getElementsByTagName('row')].forEach(r => {
+    const row = [];
+    [...r.getElementsByTagName('c')].forEach(c => {
+      const ref = c.getAttribute('r') || '', m = ref.match(/^([A-Z]+)/); if (!m) return;
+      let col = 0; for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64; col--;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      let val = '';
+      if (t === 's' && v) val = ss[+v.textContent] || ''; else if (t === 'inlineStr' && is) val = [...is.getElementsByTagName('t')].map(x => x.textContent).join(''); else if (v) val = v.textContent;
+      row[col] = String(val).trim();
+    });
+    rows.push(row);
+  });
+  return rows;
+}
+function csvRows(buf) {
+  let tx; try { tx = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { tx = new TextDecoder('euc-kr').decode(buf); }
+  return tx.replace(/^﻿/, '').split(/\r?\n/).map(l => l.split(l.includes('\t') ? '\t' : ',').map(x => x.trim().replace(/^"|"$/g, '')));
+}
+const normGender = g => { g = String(g || '').trim(); return /^(남|남자|male|m)$/i.test(g) ? '남' : /^(여|여자|female|f)$/i.test(g) ? '여' : ''; };
+/* 표 → 「번호 이름 성별」 줄글. 맨 윗줄에 번호·이름·성별 제목이 있으면 그 칸을 따라가요 */
+function rowsToRoster(rows) {
+  rows = rows.filter(r => r && r.some(x => x));
+  let ci = { no: 0, name: 1, g: 2 }, start = 0;
+  const hi = rows.findIndex(r => r.some(x => /^(이름|성명)$/.test(x || '')));
+  if (hi >= 0 && hi < 5) {
+    const h = rows[hi]; start = hi + 1;
+    ci = { no: h.findIndex(x => /^(번호|출석번호|No\.?)$/i.test(x || '')), name: h.findIndex(x => /^(이름|성명)$/.test(x || '')), g: h.findIndex(x => /^(성별|남여|남녀)$/.test(x || '')) };
+  } else if (rows[0] && !/^\d+$/.test(rows[0][0] || '')) ci = { no: -1, name: 0, g: 1 };
+  const lines = [];
+  rows.slice(start).forEach(r => {
+    const name = String(r[ci.name] || '').replace(/\s+/g, ''); if (!name) return;
+    const no = ci.no >= 0 ? String(r[ci.no] || '').replace(/\.0+$/, '') : '';
+    lines.push([/^\d+$/.test(no) ? no : '', name, normGender(ci.g >= 0 ? r[ci.g] : '')].filter(Boolean).join(' '));
+  });
+  return lines;
+}
+async function rosterFromFile(file) {
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) return toast('파일이 너무 커요. 학생 명단만 있는 파일을 올려 주세요.', 'bad');
+  try {
+    const buf = await file.arrayBuffer(), isCsv = /\.(csv|txt|tsv)$/i.test(file.name);
+    const rows = isCsv ? csvRows(buf) : xlRows(await xlUnzip(buf));
+    const lines = rowsToRoster(rows);
+    if (!lines.length) return toast('명단을 찾지 못했어요. 「이름」 제목 아래에 학생 이름이 있는지 확인해 주세요.', 'bad');
+    const box = $('#rosterTx'); if (!box) return;
+    box.value = lines.join('\n'); await addRoster(); toast('엑셀 파일에서 ' + lines.length + '줄을 읽었어요.', 'good');
+  } catch (e) { toast(e.message || '파일을 읽지 못했어요.', 'bad'); }
+}
+
 async function extraAction(a, el) {
   switch (a) {
+    case 'pickRoster': { const f = $('#rosterFile'); if (f) f.click(); return true; }
     case 'tourOpen': tourOpen(SES.role === 'teacher' ? 't' : 's', 0); return true;
     case 'tourGo': { const t = U.tour; tourOpen(t.kind, Math.max(0, t.i + +el.dataset.d)); return true; }
     case 'tourEnd': LS_SET('mn_tour_' + (U.tour ? U.tour.kind : 's')); closeModal(); return true;
@@ -5287,6 +5290,7 @@ document.addEventListener('change', e => {
       toast('저장했어요.' + (m === 'given' && patch.length ? ' 비밀번호가 없던 ' + patch.length + '명은 자동으로 만들었어요.' : ''), 'good');
     })();
   }
+  if (t.id === 'rosterFile' && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; rosterFromFile(f); }
   if (t.id === 'selAll') { U.sel = {}; if (t.checked) D.students.filter(x => !x.isTeacher).forEach(x => { U.sel[x.id] = true; }); render(true); }
 });
 document.addEventListener('input', e => {

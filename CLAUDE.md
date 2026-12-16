@@ -1,7 +1,7 @@
 # 마니또 웹앱 — 작업 규칙 (CLAUDE.md)
 
 ## 프로젝트
-- 초등 교실용 마니또 웹앱. 단일 `index.html`(GitHub Pages) + 저장소 두 종류(local / Firebase Firestore).
+- 초등 교실용 마니또 웹앱. 단일 `index.html`(GitHub Pages) + 저장소(local; 학생 연결은 P2P).
 - 원본은 `tools/src/`. **`index.html`은 직접 고치지 않고** `python3 tools/build.py`로 만든다.
 - 모든 화면 문구는 초등학생·교사가 바로 이해하는 자연스러운 한국어.
 
@@ -14,7 +14,7 @@
 ## 구조 요약
 - `qrcode.js`: QR 생성 라이브러리(qrcode-generator, MIT, 외부 서비스 없이 `qrSvg()`로 SVG 생성). 입장 주소는 `joinLink(code)` = `?c=반코드`(반 코드만 담고 PIN 등 비밀은 넣지 않는다).
 - `logic.js`: 화면과 무관한 순수 함수(매칭·신호등·시상·명단 파싱). `node tools/test/logic.test.js`로 시험.
-- `store.js`: `local` / `firebase` 어댑터가 같은 메서드를 가진다(`putStudents`=신규, `patchStudents`=부분 수정).
+- `store.js`: `local` 어댑터(교사 PC 저장). `p2p.js`의 클라이언트 어댑터가 같은 메서드를 가진다(`putStudents`=신규, `patchStudents`=부분 수정).
 - `app-*.js`: core(상태·홈·데모) / teacher / student / record(4원칙 기능: 체크·일지·알아가기·주간 진행표, `recordAction`) / finale / init(이벤트). 한 IIFE 안에서 이어 붙는다.
 - 데이터: `classes/{id}` + `students` · `blacklists` · `logs` 하위 컬렉션 (명세의 스키마 + `reportKind`, `by`, `activatedAt`, `dailyMission` 필드 추가).
 
@@ -55,3 +55,5 @@
 - [보태기 `app-extra.js`] 사용법 안내(`mn_tour_s/t` 기기 저장, 자동 시험에서는 `navigator.webdriver`면 건너뜀, 시험에서 보려면 `mn_tour_test`), 처음 시작(`mn_t1_<반>`), 접속 현황(`lastSeenAt`: P2P는 호스트가, 그 외는 학생 기기가 60초 간격으로 기록), 덜 받은 친구(최근 4일·순위 없음), 한 줄 소감(`type:'feel'`, 학생당 1개를 고쳐 씀·선생님만), 마음 편지(`features.gift`, `type:'letter'`, 공개 단계에서만 받는 학생에게 전달). 시험: `extra.py`, `overlap.py`(5가지 크기 겹침).
 - 변수 이름 충돌 주의: 앱 JS는 한 IIFE로 이어 붙으므로 새 파일의 최상위 `let/const`는 기존 이름과 겹치면 전체가 깨진다(`lastTouch` 사례) → 빌드 뒤 `node --check`로 확인.
 - 명단 표 이름 칸에 접속 상태 줄이 붙어 시험은 첫 줄만 읽는다(`roster.py`).
+- [Firebase 제거 2026-12-16] 사용자 결정으로 클라우드 저장 선택지·`MNS.firebase`·`firebase-config.js`·`firestore.rules`를 없앴다(학생 이름이 인터넷 서버에 올라가지 않게). 옛 `store:'cloud'` 방은 열리지 않고 안내 후 정리된다. Firebase 콘솔의 옛 프로젝트(manitto-ce33c)는 선생님이 직접 삭제해야 한다. 되돌리려면 git 기록에서 복원.
+- [엑셀 명단] `app-extra.js`의 `rosterFromFile`: .xlsx는 외부 라이브러리 없이 zip을 직접 풀어(`DecompressionStream`) 첫 시트를 읽고, 제목 줄(번호·이름·성별)이 있으면 그 칸을, 없으면 이름·성별 순서로 읽어 기존 `addRoster`에 넘긴다(번호 중복·성별 오류 안내도 그대로). 시험: `xlsx.py`. 양식은 `roster-template.xlsx`(openpyxl로 만든 정적 파일, 둘째 시트는 작성 방법).

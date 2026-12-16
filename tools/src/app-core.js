@@ -4,7 +4,6 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = MN.DAY;
-const FB_CFG = (window.MANITTO_FIREBASE && window.MANITTO_FIREBASE.apiKey) ? window.MANITTO_FIREBASE : null;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const STATUS_NAME = { setup: '준비 중', active: '활동 중', voting: '최종 투표', revealed: '공개 완료' };
 
@@ -58,11 +57,7 @@ async function getStore(kind, ses) {
     if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, ses.cred || {});
     return stores[k];
   }
-  if (kind === 'cloud') {
-    if (!FB_CFG) throw new Error('Firebase 설정(firebase-config.js)이 비어 있어요.');
-    if (!stores.cloud) stores.cloud = await MNS.firebase(FB_CFG, e => toast('Firebase 오류: ' + (e.code || e.message), 'bad'));
-    return stores.cloud;
-  }
+  if (kind === 'cloud') throw new Error('클라우드 저장 방식은 더 이상 쓰지 않아요. 새 반을 만들어 주세요.');
   if (!stores.local) stores.local = MNS.local();
   return stores.local;
 }
@@ -229,7 +224,7 @@ function fetchState(st, id) {
 
 /* ---------- 홈 ---------- */
 function homeView() {
-  const cloud = FB_CFG ? '<span class="pill g">☁ 클라우드 연결됨</span>' : '<span class="pill y">💾 이 기기 저장 모드</span>';
+  const cloud = '<span class="pill g">🔒 학생 정보는 선생님 컴퓨터에만</span>';
   return `<div class="hero"><div class="big">🧚</div><h1>우리 반 비밀 천사<br>마니또</h1><div class="sub">몰래 배려하고, 추리하고, 마지막에 깜짝 공개! ${cloud}</div></div>
   ${U.creating ? createForm() : ''}
   ${myRoomsHTML()}
@@ -284,8 +279,7 @@ function createForm() {
    </div>
    <label class="f">학생 정보 저장 위치</label><div class="col">
     <label class="chk"><input type="radio" name="cStore" value="p2p" checked> <span><b>📡 선생님 컴퓨터에만 저장</b> <span class="sub">(추천)</span> · 학생 이름·기록이 인터넷 서버에 올라가지 않아요. 수업 시간에 이 화면을 열어 두세요.</span></label>
-    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 혼자 해 보는 시험용 (학생 태블릿 접속 불가)</span></label>
-    ${FB_CFG ? '<label class="chk"><input type="radio" name="cStore" value="cloud"> <span><b>☁ 클라우드(Firebase)</b> · 이름이 인터넷 서버에 저장돼요. 실제 학생 이름에는 권장하지 않아요.</span></label>' : ''}</div>
+    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 혼자 해 보는 시험용 (학생 태블릿 접속 불가)</span></label></div>
    <label class="f" for="cKeep">자동 삭제 <span class="sub">(📡 선택 시 · 마지막 활동 뒤 이 기간이 지나면 선생님 컴퓨터에서 지워요)</span></label>
    <select id="cKeep" class="inp" data-keep><option value="7">7일</option><option value="14">14일</option><option value="30" selected>30일</option><option value="90">90일</option></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="cAskName" checked data-keep> <span><b>번호와 함께 이름도 입력</b> <span class="sub">(번호를 잘못 누르는 실수를 막아요 · 추천)</span></span></label>
@@ -304,10 +298,10 @@ function failLock() { loginFails.n++; if (loginFails.n >= 5) { loginFails.until 
 function lockedMsg() { if (Date.now() < loginFails.until) { toast('여러 번 틀렸어요. ' + Math.ceil((loginFails.until - Date.now()) / 1000) + '초 뒤에 다시 해 보세요.', 'bad'); return true; } return false; }
 
 async function findClass(code) {
-  const kinds = FB_CFG ? ['cloud', 'local'] : ['local'];
+  const kinds = ['local'];
   for (const k of kinds) {
     try { const st = await getStore(k); const cls = await st.getClass(code); if (cls) return { cls, kind: k, st }; }
-    catch (e) { if (k === 'cloud') toast('클라우드에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
+    catch (e) { /* 다음 저장소 확인 */ }
   }
   return null;
 }
@@ -390,7 +384,7 @@ async function doTeacherLogin() {
 async function doCreateClass() {
   const name = $('#cName').value.trim(), pin = $('#cPin').value.trim();
   const mode = ($('input[name=cMode]:checked') || {}).value || 'full';
-  const sel = ($('input[name=cStore]:checked') || {}).value || 'p2p', kind = sel === 'cloud' && FB_CFG ? 'cloud' : 'local', net = sel === 'p2p' ? 'p2p' : '';
+  const sel = ($('input[name=cStore]:checked') || {}).value || 'p2p', kind = 'local', net = sel === 'p2p' ? 'p2p' : '';
   if (!name) return toast('반 이름을 입력해 주세요.', 'bad');
   if (pin && !/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리예요. 없이 쓰려면 비워 두세요.', 'bad');
   let st; try { st = await getStore(kind); } catch (e) { return toast(e.message, 'bad'); }

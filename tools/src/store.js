@@ -1,6 +1,6 @@
 /* 데이터 저장 계층: 같은 모양의 두 가지 저장소
    - local    : 이 기기(브라우저)에만 저장. Firebase 없이도 데모·시험 가능. 같은 기기의 다른 탭과는 실시간 동기화.
-   - firebase : Firestore에 저장. 여러 기기(교사 PC, 학생 태블릿)가 실시간으로 연동. */
+   - p2p 방식은 교사 PC의 local 저장소를 쓰고 학생 기기와는 p2p.js로 직접 연결해요. (Firebase 클라우드 저장은 2026-12-16에 제거) */
 (function (root) {
   'use strict';
   var S = {};
@@ -59,73 +59,6 @@
         (listeners[id] = listeners[id] || []).push(cb);
         var c = load().classes[id]; setTimeout(function () { cb(c ? toState(c) : null); }, 0);
         return function () { listeners[id] = (listeners[id] || []).filter(function (x) { return x !== cb; }); };
-      }
-    };
-  };
-
-  /* ================= Firebase(Firestore) 저장소 ================= */
-  S.firebase = async function (cfg, onError) {
-    var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
-    var A = await import(base + 'firebase-app.js');
-    var F = await import(base + 'firebase-firestore.js');
-    var app = A.getApps().length ? A.getApp() : A.initializeApp(cfg);
-    var db = F.getFirestore(app);
-    var dref = function (id) { return F.doc(db, 'classes', id); };
-    var cref = function (id, n) { return F.collection(db, 'classes', id, n); };
-    async function batchAll(ops) {   // 400개씩 끊어서 안전하게 쓰기
-      for (var i = 0; i < ops.length; i += 400) {
-        var b = F.writeBatch(db);
-        ops.slice(i, i + 400).forEach(function (f) { f(b); });
-        await b.commit();
-      }
-    }
-    return {
-      name: 'cloud',
-      getClass: async function (id) { var s = await F.getDoc(dref(id)); return s.exists() ? s.data() : null; },
-      createClass: async function (cls, students) {
-        var ops = [function (b) { b.set(dref(cls.id), clean(cls)); }];
-        students.forEach(function (s) { ops.push(function (b) { b.set(F.doc(db, 'classes', cls.id, 'students', s.id), clean(s)); }); });
-        await batchAll(ops);
-      },
-      setClass: async function (id, p) { await F.updateDoc(dref(id), clean(p)); },
-      putStudents: async function (id, list) {
-        await batchAll(list.map(function (s) { return function (b) { b.set(F.doc(db, 'classes', id, 'students', s.id), clean(s)); }; }));
-      },
-      patchStudents: async function (id, list) {
-        await batchAll(list.map(function (p) { return function (b) { b.set(F.doc(db, 'classes', id, 'students', p.id), clean(p), { merge: true }); }; }));
-      },
-      delStudent: async function (id, sid) { await F.deleteDoc(F.doc(db, 'classes', id, 'students', sid)); },
-      addBL: async function (id, x) { await F.setDoc(F.doc(db, 'classes', id, 'blacklists', x.id), clean(x)); },
-      delBL: async function (id, bid) { await F.deleteDoc(F.doc(db, 'classes', id, 'blacklists', bid)); },
-      putLog: async function (id, l) { await F.setDoc(F.doc(db, 'classes', id, 'logs', l.id), clean(l)); },
-      patchLog: async function (id, lid, p) { await F.updateDoc(F.doc(db, 'classes', id, 'logs', lid), clean(p)); },
-      delLog: async function (id, lid) { await F.deleteDoc(F.doc(db, 'classes', id, 'logs', lid)); },
-      deleteClass: async function (id) {
-        var names = ['students', 'blacklists', 'logs'], ops = [];
-        for (var i = 0; i < names.length; i++) {
-          var snap = await F.getDocs(cref(id, names[i]));
-          snap.forEach(function (d) { ops.push(function (b) { b.delete(d.ref); }); });
-        }
-        ops.push(function (b) { b.delete(dref(id)); });
-        await batchAll(ops);
-      },
-      subscribe: function (id, cb) {
-        var cls = null, st = [], bl = [], lg = [], ready = {}, timer = 0;
-        var emit = function () {
-          if (!(ready.c && ready.s && ready.b && ready.l)) return;
-          clearTimeout(timer);
-          timer = setTimeout(function () {
-            cb(cls ? { cls: cls, students: st.slice().sort(byNo), blacklists: bl, logs: lg.slice().sort(byTime) } : null);
-          }, 30);
-        };
-        var err = function (e) { if (onError) onError(e); };
-        var un = [
-          F.onSnapshot(dref(id), function (s) { cls = s.exists() ? s.data() : null; ready.c = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'students'), function (s) { st = s.docs.map(function (d) { return d.data(); }); ready.s = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'blacklists'), function (s) { bl = s.docs.map(function (d) { return d.data(); }); ready.b = 1; emit(); }, err),
-          F.onSnapshot(cref(id, 'logs'), function (s) { lg = s.docs.map(function (d) { return d.data(); }); ready.l = 1; emit(); }, err)
-        ];
-        return function () { clearTimeout(timer); un.forEach(function (f) { f(); }); };
       }
     };
   };

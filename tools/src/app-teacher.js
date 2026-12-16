@@ -64,9 +64,9 @@ function tRoster() {
   const issues = U.showCheck ? MN.validate(D.students, D.blacklists) : null;
   const noTarget = actAll.filter(s => !s.targetStudentId);
   return `<div class="card"><h2>1️⃣ 학생 명단</h2>
-    <div class="sub">학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
+    <div class="sub">엑셀 양식(번호·이름·성별)을 채워 <b>「엑셀 파일 올리기」</b>로 올리면 자동으로 들어가요. 또는 학생 명부의 표를 <b>그대로 긁어서 붙여 넣으면</b> 돼요. 「이름 · 성별」이 줄마다 나뉘어 붙어도, 「번호 · 이름 · 성별」이 줄마다 나뉘어 붙어도 알아서 나눠 줘요. 한 줄에 한 명씩 적어도 돼요 (<b>번호 이름 성별(선택) PIN(선택)</b>). 번호를 안 적으면 차례로 붙이고, PIN은 자동으로 만들어 줘요.</div>
     <textarea id="rosterTx" class="inp" data-keep placeholder="1	가온	남&#10;2	나래	여&#10;3 다솜 여 4821"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addRoster">명단에 추가</button>${sts.length && !isLite() ? '<button class="btn" data-act="printPins">🖨 비밀번호 카드 인쇄</button>' : ''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="addRoster">명단에 추가</button><button class="btn" data-act="pickRoster">📄 엑셀 파일 올리기</button><a class="btn" href="roster-template.xlsx" download="마니또_명단양식.xlsx" style="text-decoration:none">⬇ 엑셀 양식 받기</a><input type="file" id="rosterFile" accept=".xlsx,.csv,.tsv,.txt" hidden>${sts.length && !isLite() ? '<button class="btn" data-act="printPins">🖨 비밀번호 카드 인쇄</button>' : ''}</div>
     ${U.rosterErr ? `<div class="err">${U.rosterErr}</div>` : ''}
     ${sts.length ? `<div class="row" style="margin-top:10px"><span class="sub grow">${sts.length}명 · 남 ${sts.filter(x => x.gender === '남').length} · 여 ${sts.filter(x => x.gender === '여').length}${sts.some(x => !x.gender) ? ' · 성별 미입력 ' + sts.filter(x => !x.gender).length : ''}</span>
       <button class="btn sm danger" data-act="delSelected" ${selN ? '' : 'disabled'}>선택한 ${selN}명 삭제</button><button class="btn sm danger" data-act="delAllStudents">명단 전체 삭제</button></div>

@@ -101,8 +101,86 @@ function feelTeacherHTML() {
     ${ls.length ? `<h3>💌 담아 둔 마음 편지 ${ls.length}통</h3><div class="sub">공개 단계가 되면 받는 친구에게 전해져요. 이상한 내용이 있으면 지울 수 있어요.</div>${ls.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${secret(l.fromStudentId)} → ${secret(l.toStudentId)}</span><br>${esc(l.content)} <button class="btn sm danger" data-act="delLetter" data-id="${l.id}">지우기</button></div>`).join('')}` : ''}</div>`;
 }
 
+
+/* ===== 엑셀(.xlsx)·CSV 명단 올리기 (외부 서비스 없이 이 기기 안에서 읽어요) ===== */
+async function xlInflate(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('이 브라우저에서는 엑셀 파일을 읽을 수 없어요. 엑셀에서 「CSV로 저장」한 파일을 올려 주세요.');
+  const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(bytes); w.close();
+  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+}
+async function xlUnzip(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf), out = {};
+  let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('엑셀(.xlsx) 파일이 아니에요.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+  for (let k = 0; k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + el + cl;
+    if (!/^xl\/(sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(name)) continue;
+    const ds = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u.subarray(ds, ds + csz);
+    out[name] = new TextDecoder().decode(method === 0 ? raw : await xlInflate(raw));
+  }
+  return out;
+}
+function xlRows(files) {
+  const P = x => new DOMParser().parseFromString(x, 'application/xml');
+  const ss = files['xl/sharedStrings.xml'] ? [...P(files['xl/sharedStrings.xml']).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const names = Object.keys(files).filter(k => /worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
+  if (!names.length) throw new Error('엑셀 안에서 표를 찾지 못했어요.');
+  const rows = [];
+  [...P(files[names[0]]).getElementsByTagName('row')].forEach(r => {
+    const row = [];
+    [...r.getElementsByTagName('c')].forEach(c => {
+      const ref = c.getAttribute('r') || '', m = ref.match(/^([A-Z]+)/); if (!m) return;
+      let col = 0; for (const ch of m[1]) col = col * 26 + ch.charCodeAt(0) - 64; col--;
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      let val = '';
+      if (t === 's' && v) val = ss[+v.textContent] || ''; else if (t === 'inlineStr' && is) val = [...is.getElementsByTagName('t')].map(x => x.textContent).join(''); else if (v) val = v.textContent;
+      row[col] = String(val).trim();
+    });
+    rows.push(row);
+  });
+  return rows;
+}
+function csvRows(buf) {
+  let tx; try { tx = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { tx = new TextDecoder('euc-kr').decode(buf); }
+  return tx.replace(/^﻿/, '').split(/\r?\n/).map(l => l.split(l.includes('\t') ? '\t' : ',').map(x => x.trim().replace(/^"|"$/g, '')));
+}
+const normGender = g => { g = String(g || '').trim(); return /^(남|남자|male|m)$/i.test(g) ? '남' : /^(여|여자|female|f)$/i.test(g) ? '여' : ''; };
+/* 표 → 「번호 이름 성별」 줄글. 맨 윗줄에 번호·이름·성별 제목이 있으면 그 칸을 따라가요 */
+function rowsToRoster(rows) {
+  rows = rows.filter(r => r && r.some(x => x));
+  let ci = { no: 0, name: 1, g: 2 }, start = 0;
+  const hi = rows.findIndex(r => r.some(x => /^(이름|성명)$/.test(x || '')));
+  if (hi >= 0 && hi < 5) {
+    const h = rows[hi]; start = hi + 1;
+    ci = { no: h.findIndex(x => /^(번호|출석번호|No\.?)$/i.test(x || '')), name: h.findIndex(x => /^(이름|성명)$/.test(x || '')), g: h.findIndex(x => /^(성별|남여|남녀)$/.test(x || '')) };
+  } else if (rows[0] && !/^\d+$/.test(rows[0][0] || '')) ci = { no: -1, name: 0, g: 1 };
+  const lines = [];
+  rows.slice(start).forEach(r => {
+    const name = String(r[ci.name] || '').replace(/\s+/g, ''); if (!name) return;
+    const no = ci.no >= 0 ? String(r[ci.no] || '').replace(/\.0+$/, '') : '';
+    lines.push([/^\d+$/.test(no) ? no : '', name, normGender(ci.g >= 0 ? r[ci.g] : '')].filter(Boolean).join(' '));
+  });
+  return lines;
+}
+async function rosterFromFile(file) {
+  if (!file) return;
+  if (file.size > 3 * 1024 * 1024) return toast('파일이 너무 커요. 학생 명단만 있는 파일을 올려 주세요.', 'bad');
+  try {
+    const buf = await file.arrayBuffer(), isCsv = /\.(csv|txt|tsv)$/i.test(file.name);
+    const rows = isCsv ? csvRows(buf) : xlRows(await xlUnzip(buf));
+    const lines = rowsToRoster(rows);
+    if (!lines.length) return toast('명단을 찾지 못했어요. 「이름」 제목 아래에 학생 이름이 있는지 확인해 주세요.', 'bad');
+    const box = $('#rosterTx'); if (!box) return;
+    box.value = lines.join('\n'); await addRoster(); toast('엑셀 파일에서 ' + lines.length + '줄을 읽었어요.', 'good');
+  } catch (e) { toast(e.message || '파일을 읽지 못했어요.', 'bad'); }
+}
+
 async function extraAction(a, el) {
   switch (a) {
+    case 'pickRoster': { const f = $('#rosterFile'); if (f) f.click(); return true; }
     case 'tourOpen': tourOpen(SES.role === 'teacher' ? 't' : 's', 0); return true;
     case 'tourGo': { const t = U.tour; tourOpen(t.kind, Math.max(0, t.i + +el.dataset.d)); return true; }
     case 'tourEnd': LS_SET('mn_tour_' + (U.tour ? U.tour.kind : 's')); closeModal(); return true;
