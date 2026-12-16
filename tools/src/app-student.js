@@ -13,7 +13,7 @@ function studentView() {
   const nudge = latestNudge(me);
   const tabs = (anyRec() ? STABS.concat([['rec', '📒 나의 기록']]) : STABS).map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
   const body = ({ my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce, rec: sRec }[U.stab] || sMy)(me);
-  return `<div class="tabs">${tabs}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
+  return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${tourBtn()}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
 }
 
 function latestNudge(me) {
@@ -24,7 +24,7 @@ function latestNudge(me) {
 
 /* ---------- 3초 길게 누르기 ---------- */
 function holdCardHTML(targetId, key) {
-  if (!targetId) return '<div class="warn">아직 마니또 대상이 정해지지 않았어요. 선생님께 알려 주세요.</div>';
+  if (!targetId) return '<div class="info">🕐 선생님이 마니또를 뽑는 중이에요. 조금만 기다려 주세요!</div>';
   return `<div class="holdcard"><div class="who">내가 몰래 챙겨 줄 친구는…</div><div class="holdname fake" data-k="${key}">●●●</div>
     <button type="button" class="holdbtn" data-target="${targetId}"><div class="fill"></div><span>👆 여기를 3초 꾹 누르세요</span></button>
     <div class="sub" style="margin-top:8px">손을 떼면 바로 가려져요. 옆 친구가 볼 수 없게 조심!</div></div>`;
@@ -83,22 +83,22 @@ function sMy(me) {
     const g = myGiver(me.id);
     const logs = D.logs.filter(l => g && l.fromStudentId === g.id && l.toStudentId === me.id && (l.type === 'mission' || l.type === 'note') && l.isApproved !== false);
     const mine = me.finalGuessId ? (g && me.finalGuessId === g.id ? '🎉 내가 맞혔어요!' : '아쉬워요, 내가 고른 친구는 ' + esc(nameOf(me.finalGuessId)) + '이었어요.') : '';
-    return `<div class="card"><h2>🎉 나의 마니또는…</h2>${g ? `<div class="holdname shown" style="text-align:center">${esc(g.name)}</div>` : '<div class="sub">마니또 정보를 찾을 수 없어요.</div>'}<div>${mine}</div><h3>그동안 받은 마음</h3>${timelineHTML(logs)}</div>`;
+    return `<div class="card"><h2>🎉 나의 마니또는…</h2>${g ? `<div class="holdname shown" style="text-align:center">${esc(g.name)}</div>` : '<div class="sub">마니또 정보를 찾을 수 없어요.</div>'}<div>${mine}</div><h3>그동안 받은 마음</h3>${timelineHTML(logs)}</div>${lettersGotHTML(me)}${feelCardHTML(me)}`;
   }
   const today = c.dailyMission && c.dailyMission.date === todayStart() ? c.dailyMission.text : null;
   const myLogs = D.logs.filter(l => l.fromStudentId === me.id && MN.countOf(l));
   const tcount = myLogs.filter(l => l.createdAt >= todayStart()).length;
-  return `<div class="card">${c.status === 'setup' ? '<div class="info">아직 마니또 활동이 시작되기 전이에요. 시작되면 미션을 할 수 있어요.</div>' : ''}${holdCardHTML(me.targetStudentId, 'me')}</div>
+  return `<div class="card">${c.status === 'setup' ? '<div class="info">🌱 아직 활동 시작 전이에요. 선생님이 시작하면 미션과 쪽지를 쓸 수 있어요!</div>' : ''}${holdCardHTML(me.targetStudentId, 'me')}</div>
   ${today ? `<div class="today">📢 <b>오늘의 공통 미션</b><br>${esc(today)}</div>` : ''}
   <div class="card"><h2>나의 활동</h2><div class="stats"><div class="stat"><b>${tcount}</b>오늘</div><div class="stat"><b>${myLogs.length}</b>지금까지</div></div>
-    <div class="sub" style="margin-top:6px">누가 내 마니또인지는 마지막 날 공개돼요. 그때까지 비밀! 🤫</div></div>`;
+    <div class="sub" style="margin-top:6px">누가 내 마니또인지는 마지막 날 공개돼요. 그때까지 비밀! 🤫</div></div>${giftCardHTML(me)}${feelCardHTML(me)}`;
 }
 
 /* ---------- 미션 ---------- */
 function sMission(me) {
   const c = D.cls, cur = getCur();
   if (!canAct()) return `<div class="card"><div class="info">${c.status === 'setup' ? '아직 활동 시작 전이에요.' : '마니또 활동이 끝났어요. 수고했어요! 👏'}</div></div>`;
-  if (!me.targetStudentId) return '<div class="card"><div class="warn">아직 마니또 대상이 정해지지 않았어요.</div></div>';
+  if (!me.targetStudentId) return '<div class="card"><div class="info">🕐 선생님이 마니또를 뽑는 중이에요. 조금만 기다려 주세요!</div></div>';
   const mine = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === me.id).slice().reverse();
   const used = todayCount(l => l.type === 'mission' && l.fromStudentId === me.id);
   const today = c.dailyMission && c.dailyMission.date === todayStart() ? c.dailyMission.text : null;
@@ -119,7 +119,7 @@ function sNote(me) {
   const sent = D.logs.filter(l => l.type === 'note' && l.fromStudentId === me.id);
   const waiting = sent.filter(l => l.isApproved === false).length;
   const send = !canAct() ? '<div class="info">지금은 쪽지를 보낼 수 없어요.</div>' : !me.targetStudentId ? '<div class="warn">마니또 대상이 아직 없어요.</div>' :
-    `<div class="sub">내가 챙기는 친구에게 <b>이름 없이</b> 응원 쪽지를 보내요.${c.settings.requireApproval ? ' (선생님이 먼저 확인한 뒤 전달돼요)' : ''}</div>
+    `<div class="sub">내가 챙기는 친구에게 <b>이름 없이</b> 응원 쪽지를 보내요.${{ all: ' (선생님이 먼저 확인한 뒤 전달돼요)', flagged: ' (조심해야 할 말이 있으면 선생님이 먼저 확인해요)', none: '' }[MN.noteMode(c.settings)]}</div>
     <textarea id="nTx" class="inp" maxlength="100" data-keep placeholder="예: 오늘 발표 정말 멋졌어!"></textarea><div class="sub">누가 썼는지 알 수 있는 말(내 이름 등)은 쓰지 마세요. 나쁜 말은 보낼 수 없어요.</div>
     <button class="btn pri" style="margin-top:8px" data-act="sendNote">💌 몰래 보내기</button>${waiting ? `<div class="sub" style="margin-top:6px">선생님 확인을 기다리는 쪽지 ${waiting}개</div>` : ''}`;
   return `<div class="card"><h2>💌 익명 쪽지 보내기</h2>${send}</div>
@@ -187,8 +187,8 @@ async function studentAction(a, el) {
       if (charLen(t) < 2) return toast('쪽지를 조금 더 써 주세요.', 'bad');
       if (s.filterOn !== false) { const bad = MN.badWord(t, String(s.filterWords || '').split(',').map(x => x.trim()).filter(Boolean)); if (bad) return toast('쪽지에 쓸 수 없는 말이 있어요. 따뜻한 말로 바꿔 볼까요?', 'bad'); }
       if (todayCount(l => l.type === 'note' && l.fromStudentId === me.id) >= 3) return toast('쪽지는 하루 3번까지 보낼 수 있어요.', 'bad');
-      await store.putLog(cid, { id: MNS.uid(), type: 'note', fromStudentId: me.id, toStudentId: me.targetStudentId, content: t, isApproved: !s.requireApproval, createdAt: Date.now() });
-      $('#nTx').value = ''; toast(s.requireApproval ? '선생님이 확인한 뒤 전달돼요 💌' : '몰래 보냈어요 💌', 'good'); render(true); break;
+      await store.putLog(cid, { id: MNS.uid(), type: 'note', fromStudentId: me.id, toStudentId: me.targetStudentId, content: t, isApproved: MN.noteApproved(t, s), createdAt: Date.now() });
+      $('#nTx').value = ''; toast(MN.noteApproved(t, s) ? '몰래 보냈어요 💌' : '선생님이 확인한 뒤 전달돼요 💌', 'good'); render(true); break;
     }
     case 'reportFriend': {
       const f = $('#rF').value; if (!f) return;

@@ -18,7 +18,7 @@ def rows(pg): return pg.locator('.tbl tbody tr').count()
 def table(pg):
     out = []
     for tr in pg.locator('.tbl tbody tr').all():
-        tds = [td.inner_text().strip() for td in tr.locator('td').all()]
+        tds = [td.inner_text().strip().split('\n')[0] if i == 2 else td.inner_text().strip() for i, td in enumerate(tr.locator('td').all())]
         out.append(tds)
     return out
 with sync_playwright() as p:

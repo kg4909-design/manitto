@@ -354,6 +354,18 @@
     return null;
   };
 
+  /* 쪽지 자동 전달: 「조심해서 볼 말」이 들어 있으면 선생님이 먼저 확인해요 (금칙어는 아예 못 보내요) */
+  L.WATCH_WORDS = ['싫', '미워', '밉', '못생', '뚱뚱', '바보', '멍청', '꺼져', '왕따', '따돌', '쓰레기', '짜증', '재수', '죽', '때리', '찐따', '돼지', '한심', '최악', '무시', '거지', '냄새', '이상한', '이상해', '별로', '느려', '못해', '못하', '창피', '부끄', '비밀', '소문'];
+  L.noteFlag = function (text) {
+    var t = String(text || '');
+    for (var i = 0; i < L.WATCH_WORDS.length; i++) if (t.indexOf(L.WATCH_WORDS[i]) >= 0) return L.WATCH_WORDS[i];
+    if (/\d{3,}/.test(t)) return '숫자';
+    if (/https?:|www\.|\.com|카톡|인스타|전화|번호|주소/.test(t)) return '연락처';
+    if (/[ㅅㅂㅈㅗㅁㅇ]{3,}/.test(t)) return '자음';
+    return '';
+  };
+  L.noteMode = function (set) { set = set || {}; return set.noteMode || (set.requireApproval ? 'all' : 'none'); };
+  L.noteApproved = function (text, set) { var m = L.noteMode(set); return m === 'none' ? true : m === 'all' ? false : !L.noteFlag(text); };
   L.DEFAULT_WORDS = ['바보', '멍청', '멍청이', '죽어', '죽여', '꺼져', '못생', '뚱뚱', '찐따', '왕따', '싫어', '시발', '씨발', '병신', '개새', '좆', '존나', '지랄', '미친', '새끼', '쓰레기', '닥쳐'];
 
   /* 오늘(자정 기준) 시각 */

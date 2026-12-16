@@ -124,7 +124,7 @@ async function recordAction(a, el) {
       case 'gday': U.gday = +el.dataset.i; render(true); return true;
       case 'recView': { const s = stuById(id); if (s) showModal(recDetailHTML(s), true); return true; }
       case 'preset4': {
-        await store.setClass(cid, { settings: { ...D.cls.settings, features: { check: true, obs: true, know: true, guide: true } } });
+        await store.setClass(cid, { settings: { ...D.cls.settings, features: { ...(D.cls.settings.features || {}), check: true, obs: true, know: true, guide: true } } });
         toast('4원칙 마니또 기능을 모두 켰어요.', 'good'); return true;
       }
     }

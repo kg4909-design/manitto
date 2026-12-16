@@ -6,7 +6,7 @@ function pendingNotes() { return D.logs.filter(l => l.type === 'note' && l.isApp
 function teacherView() {
   const pn = pendingNotes().length;
   const tabs = (anyRec() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
-  const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>`;
+  const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>${tourBtn()}`;
   if (U.tab === 'record' && !anyRec()) U.tab = 'dash';
   const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings, record: tRecord }[U.tab]();
   return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${eye}</div>${U.reveal ? '<div class="warn">⚠ 지금 마니또 정보가 화면에 보여요. TV·빔프로젝터에 화면을 띄운 중이면 「비밀 가리기」를 눌러 주세요.</div>' : ''}${body}`;
@@ -41,7 +41,7 @@ function tDash() {
       <div class="sub" style="margin-top:6px">학생이 태블릿 카메라로 QR을 찍으면 우리 반 입장 화면이 열리고 반 코드가 자동으로 채워져요. 번호와 비밀번호는 학생이 직접 넣어요.</div>`}
     <div class="row" style="margin-top:12px">${prev ? `<button class="btn sm" data-act="setStatus" data-s="${prev}">↩ 이전 단계</button>` : ''}${next ? `<button class="btn pri" data-act="setStatus" data-s="${next[0]}">${next[1]}</button>` : ''}</div>
     ${noMatch && c.status === 'setup' ? '<div class="warn">아직 마니또 매칭이 없어요. 「👥 명단·매칭」 탭에서 학생 명단을 넣고 뽑기를 해 주세요.</div>' : ''}</div>
-  ${guideCardHTML()}${teacherCardHTML()}
+  ${t1CardHTML()}${guideCardHTML()}${teacherCardHTML()}${lateCardHTML()}${lowCardHTML()}${feelTeacherHTML()}
   <div class="card"><h2>🚦 신호등 모니터링</h2>
     <div class="stats"><div class="stat"><span class="sig green"></span><b>${cnt('green')}</b>활발</div><div class="stat"><span class="sig yellow"></span><b>${cnt('yellow')}</b>주의</div><div class="stat"><span class="sig red"></span><b>${cnt('red')}</b>위험</div></div>
     <div class="sub" style="margin:8px 0">🟢 최근 ${D.cls.settings.yellowDays}일 안에 활동 · 🟡 ${D.cls.settings.yellowDays}일 이상 활동 없음 · 🔴 ${D.cls.settings.redDays}일 이상 무응답 또는 받는 친구가 「받은 게 없어요」를 보냄 (설정에서 바꿀 수 있어요)</div>
@@ -56,7 +56,7 @@ function tRoster() {
   const sts = D.students.filter(s => !s.isTeacher), tch = teacherRec();
   const selN = sts.filter(s => U.sel && U.sel[s.id]).length;
   const tRow = !tch ? '' : `<tr><td></td><td>—</td><td><b>${esc(tch.name)}</b> <span class="pill b">선생님</span></td><td>${esc(tch.gender || '-')}</td><td>-</td><td>${tch.targetStudentId ? '→ ' + secret(tch.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td><td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${tch.id}">✏</button></div></td></tr>`;
-  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : loginModeOf(D.cls) === 'device' ? (s.deviceId ? '📱 연결됨' : '<span class="sub">—</span>') : (s.pin ? `<code>${esc(s.pin)}</code>` : '<span class="sub">미설정</span>')}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
+  const rows = tRow + sts.map(s => `<tr class="${s.isActive === false ? 'off' : ''}"><td><input type="checkbox" class="selchk" data-id="${s.id}" ${U.sel && U.sel[s.id] ? 'checked' : ''} aria-label="${esc(s.name)} 선택"></td><td>${s.number}</td><td><b>${esc(s.name)}</b>${isLite() ? '' : '<br>' + seenTxt(s)}</td><td>${esc(s.gender || '-')}</td><td>${isLite() ? '-' : loginModeOf(D.cls) === 'device' ? (s.deviceId ? '📱 연결됨' : '<span class="sub">—</span>') : (s.pin ? `<code>${esc(s.pin)}</code>` : '<span class="sub">미설정</span>')}</td><td>${s.isActive === false ? '빠짐' : s.targetStudentId ? '→ ' + secret(s.targetStudentId) : '<span class="pill y">대상 없음</span>'}</td>
     <td><div class="row"><button class="btn sm" data-act="editStudent" data-id="${s.id}">✏</button>${!isLite() && ((loginModeOf(D.cls) === 'device' && s.deviceId) || (loginModeOf(D.cls) === 'own' && s.pin)) ? `<button class="btn sm" data-act="resetLogin" data-id="${s.id}" title="${loginModeOf(D.cls) === 'device' ? '다른 기기로 다시 들어올 수 있게 풀어요' : '비밀번호를 지워 다시 만들게 해요'}">${loginModeOf(D.cls) === 'device' ? '기기 풀기' : '초기화'}</button>` : ''}<button class="btn sm" data-act="toggleActive" data-id="${s.id}">${s.isActive === false ? '복귀' : '빠짐'}</button><button class="btn sm danger" data-act="delStudent" data-id="${s.id}">삭제</button></div></td></tr>`).join('');
   const actAll = activeList(), act = actAll.filter(s => !s.isTeacher);
   const opt = (arr, sel) => arr.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${numTxt(s)} ${esc(s.name)}</option>`).join('');
@@ -174,8 +174,8 @@ function tMission() {
     ${givers.length ? `<select id="stG" class="inp" data-keep style="margin-top:6px">${givers.map(s => `<option value="${s.id}">${s.number}번 ${esc(s.name)}</option>`).join('')}</select>
     <div class="chips" style="margin:8px 0">${MN.STICKERS.map((s, i) => `<button class="chip ${U.stk === i ? 'on' : ''}" data-act="pickSticker" data-i="${i}">${esc(s)}</button>`).join('')}</div>
     <button class="btn pri" data-act="addSticker">⭐ 스티커 붙이기</button>` : '<div class="sub" style="margin-top:6px">매칭이 끝나면 쓸 수 있어요.</div>'}</div>
-  ${isLite() ? '' : `<div class="card"><h2>✉ 익명 쪽지 ${c.settings.requireApproval ? '<span class="pill y">사전 승인 ON</span>' : '<span class="pill g">자동 전달</span>'}</h2>
-    ${pend.length ? pend.map(n => `<div class="note"><div class="sub">${secret(n.fromStudentId)} → ${secret(n.toStudentId)} · ${ago(n.createdAt)}</div>${esc(n.content)}<div class="row" style="margin-top:6px"><button class="btn sm teal" data-act="approveNote" data-id="${n.id}">✔ 전달</button><button class="btn sm danger" data-act="rejectNote" data-id="${n.id}">✖ 삭제</button></div></div>`).join('') : '<div class="sub">승인을 기다리는 쪽지가 없어요.</div>'}</div>`}
+  ${isLite() ? '' : `<div class="card"><h2>✉ 익명 쪽지 ${{ all: '<span class="pill y">모두 확인 후 전달</span>', flagged: '<span class="pill b">의심 쪽지만 확인</span>', none: '<span class="pill g">자동 전달</span>' }[MN.noteMode(c.settings)]}</h2>
+    ${pend.length ? pend.map(n => `<div class="note"><div class="sub">${secret(n.fromStudentId)} → ${secret(n.toStudentId)} · ${ago(n.createdAt)}${MN.noteFlag(n.content) ? ` <span class="pill y">확인 필요: ${esc(MN.noteFlag(n.content))}</span>` : ''}</div>${esc(n.content)}<div class="row" style="margin-top:6px"><button class="btn sm teal" data-act="approveNote" data-id="${n.id}">✔ 전달</button><button class="btn sm danger" data-act="rejectNote" data-id="${n.id}">✖ 삭제</button></div></div>`).join('') : '<div class="sub">승인을 기다리는 쪽지가 없어요.</div>'}</div>`}
   <div class="card"><h2>🕘 최근 활동 기록</h2>${recent.length ? recent.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)} · ${secret(l.fromStudentId)} → ${secret(l.toStudentId)}</span><br>${l.type === 'mission' ? '🎯 ' + esc(l.missionTitle || '') + (l.content ? ' — ' + esc(l.content) : '') : '✉ ' + esc(l.content) + (l.isApproved ? '' : ' (승인 대기)')}</div>`).join('') : '<div class="sub">아직 기록이 없어요.</div>'}</div>`;
 }
 
@@ -211,7 +211,10 @@ function tSettings() {
     <div class="row"><label class="f grow">🟡 노랑 시작 (며칠째 활동 없음)<input id="sY" class="inp" type="number" min="1" max="14" value="${st.yellowDays}" data-keep></label><label class="f grow">🔴 빨강 시작 (며칠째 무응답)<input id="sR" class="inp" type="number" min="2" max="30" value="${st.redDays}" data-keep></label></div></div>
   <div class="card"><h2>✉ 익명 쪽지 안전장치</h2>
     <label class="chk"><input type="checkbox" id="sFilter" ${st.filterOn !== false ? 'checked' : ''} data-keep> 금칙어 필터 (나쁜 말이 있으면 보내지 못해요)</label>
-    <label class="chk"><input type="checkbox" id="sApprove" ${st.requireApproval ? 'checked' : ''} data-keep> 교사가 먼저 확인한 쪽지만 전달</label>
+    <label class="f">쪽지 전달 방식</label>
+    <label class="chk"><input type="radio" name="sNoteMode" value="flagged" ${MN.noteMode(st) === 'flagged' ? 'checked' : ''}> <span><b>조심할 말만 선생님이 확인</b> <span class="sub">(추천 · 나머지는 바로 전달돼요)</span></span></label>
+    <label class="chk"><input type="radio" name="sNoteMode" value="all" ${MN.noteMode(st) === 'all' ? 'checked' : ''}> <span><b>모든 쪽지를 확인한 뒤 전달</b></span></label>
+    <label class="chk"><input type="radio" name="sNoteMode" value="none" ${MN.noteMode(st) === 'none' ? 'checked' : ''}> <span><b>모두 바로 전달</b></span></label>
     <label class="f" for="sWords">금칙어 목록 (쉼표로 구분)</label><textarea id="sWords" class="inp" data-keep>${esc(st.filterWords || '')}</textarea></div>
   <div class="card"><h2>🧩 활동 기능 스위치</h2>
     <div class="sub">필요한 것만 켜세요. 누르면 바로 저장돼요. 꺼 두면 학생 화면에 나타나지 않고, 지금처럼 쓸 수 있어요. (이미 적은 기록은 꺼도 남아요)${isLite() ? ' (학생 기기를 쓰는 풀 모드에서만 학생 화면에 나타나요)' : ''}</div>
@@ -219,6 +222,7 @@ function tSettings() {
     <label class="chk"><input type="checkbox" id="fObs" ${feat('obs') ? 'checked' : ''}> <span>🔍 <b>4원칙 관찰일지</b> · 마니또를 4원칙별로 관찰해 한 줄씩 기록</span></label>
     <label class="chk"><input type="checkbox" id="fKnow" ${feat('know') ? 'checked' : ''}> <span>📝 <b>마니또 알아가기</b> · 생일·장점·MBTI 등 알아낸 것 기록</span></label>
     <label class="chk"><input type="checkbox" id="fGuide" ${feat('guide') ? 'checked' : ''}> <span>🗓 <b>교사용 주간 진행표</b> · 월~금 할 일과 멘트 안내 (선생님만 봐요)</span></label>
+    <label class="chk"><input type="checkbox" id="fGift" ${feat('gift') ? 'checked' : ''}> <span>💌 <b>마음 편지 나누기</b> · 마니또에게 쓴 편지를 공개 날 전해 줘요 (하고 싶은 반만 켜세요)</span></label>
     <button class="btn" style="margin-top:8px" data-act="preset4">⚡ 4원칙 마니또 세트로 한 번에 켜기</button>
     <div class="sub" style="margin-top:6px">4원칙 마니또는 이종대왕 선생님의 학급운영 방식을 바탕으로 했어요.</div></div>
   <div class="card"><h2>🧒 학생 로그인 방식</h2>
@@ -245,7 +249,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, requireApproval: $('#sApprove').checked, filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, noteMode: ($('input[name=sNoteMode]:checked') || {}).value || 'flagged', requireApproval: (($('input[name=sNoteMode]:checked') || {}).value === 'all'), filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 

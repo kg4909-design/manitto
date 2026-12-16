@@ -34,7 +34,7 @@ function rememberDevice(ses, cls) {
     if (lock) { if (d && d.role === 'teacher' && d.classId === ses.classId) lss('mn_dev', null); }
     else lss('mn_dev', { role: 'teacher', classId: ses.classId, store: ses.store });
   } else if (ses.role === 'student') {
-    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '', did: ses.did || '' });
+    lss('mn_dev', { role: 'student', classId: ses.classId, store: ses.store, studentId: ses.studentId, pin: ses.pin || '', did: ses.did || '', cred: ses.cred || null });
   }
 }
 function forgetDevice(classId, dropRoom) {
@@ -52,7 +52,12 @@ const U = { lastClick: 0, tab: 'dash', stab: 'my', reveal: false, creating: fals
 const stores = {};
 const stopHolds = [];
 
-async function getStore(kind) {
+async function getStore(kind, ses) {
+  if (kind === 'p2p') {
+    const k = 'p2p:' + ses.classId;
+    if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, ses.cred || {});
+    return stores[k];
+  }
   if (kind === 'cloud') {
     if (!FB_CFG) throw new Error('Firebase 설정(firebase-config.js)이 비어 있어요.');
     if (!stores.cloud) stores.cloud = await MNS.firebase(FB_CFG, e => toast('Firebase 오류: ' + (e.code || e.message), 'bad'));
@@ -147,19 +152,28 @@ function render(force) {
   window.scrollTo(0, sy);
 }
 
+function netBannerHTML() {
+  if (U.offline) return '<div class="warn netbar">📶 <b>인터넷이 끊겼어요.</b> 와이파이를 확인해 주세요. 다시 연결되면 자동으로 이어져요.</div>';
+  if (SES && SES.role === 'student' && SES.store === 'p2p' && U.net && U.net !== 'online') return '<div class="warn netbar">📶 <b>선생님 컴퓨터와 연결이 끊겼어요.</b> 다시 연결하는 중이에요… 잠시만 기다려 주세요. (지금 적은 내용은 저장되지 않을 수 있어요)</div>';
+  if (SES && SES.role === 'teacher' && D && D.cls.net === 'p2p') {
+    if (U.hostSt === 'dup') return '<div class="warn netbar">⚠ 이 반이 <b>다른 창(또는 다른 컴퓨터)에서 이미 열려 있어요.</b> 그 창을 닫으면 여기서 자동으로 이어져요. 학생은 지금 이 창에 연결되지 않아요.</div>';
+    if (U.hostSt === 'offline') return '<div class="warn netbar">📶 <b>학생 연결을 준비하지 못했어요.</b> 인터넷(와이파이)을 확인해 주세요. 자동으로 다시 시도해요.</div>';
+  }
+  return '';
+}
 function viewHTML() {
   if (!SES) return homeView();
   if (SES.role === 'demo') return demoHub();
   if (!D) return '<div class="card"><h2>불러오는 중…</h2><div class="sub">잠시만 기다려 주세요.</div></div>';
-  if (U.finale && SES.role === 'teacher') return topBar() + finaleView();
-  if (SES.role === 'teacher') return topBar() + teacherView();
-  return topBar() + studentView();
+  if (U.finale && SES.role === 'teacher') return topBar() + netBannerHTML() + finaleView();
+  if (SES.role === 'teacher') return topBar() + netBannerHTML() + teacherView();
+  return topBar() + netBannerHTML() + studentView();
 }
 
 function topBar() {
   const c = D.cls;
   const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
-  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span><span class="sp"></span><span class="sub">' + who + '</span>' +
+  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span>' + (SES.role === 'teacher' && c.net === 'p2p' ? '<span class="pill ' + (U.hostSt === 'ready' ? 'g' : 'y') + '">📡 ' + (U.hostSt === 'ready' ? Object.keys(U.online || {}).length + '명 연결' : '준비 중') + '</span>' : '') + '<span class="sp"></span><span class="sub">' + who + '</span>' +
     (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
     (SES.role === 'student' && !SES.demo ? '<button class="btn sm" data-act="switchFriend">🔄 다른 친구로 바꾸기</button>' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
 }
@@ -170,7 +184,12 @@ async function enterClass(ses) {
   if (unsub) { unsub(); unsub = null; }
   D = null; U.finale = false;
   if (ses.role === 'demo') { render(true); return; }
-  try { store = await getStore(ses.store); } catch (e) { toast(e.message, 'bad'); leave(); return; }
+  stopHost(); U.net = ''; U.hostSt = ''; U.online = {};
+  try { store = await getStore(ses.store, ses); } catch (e) { toast(e.message, 'bad'); leave(); return; }
+  if (store.name === 'p2p') {
+    store.onStatus = s => { U.net = s; render(); };
+    store.onFail = (msg, fatal) => { toast(msg, 'bad'); if (fatal) { forgetDevice(ses.classId); leave(); } };
+  }
   render(true);
   unsub = store.subscribe(ses.classId, st => {
     D = st;
@@ -183,10 +202,23 @@ async function enterClass(ses) {
       if (me.isActive === false && SES.fromDevice) { /* 빠짐 상태여도 화면은 그대로 두고 안내만 */ }
     }
     if (SES && !SES.demo) rememberDevice(SES, st.cls);
+    if (SES && SES.role === 'student') touchSeen();
+    maybeTour();
+    if (SES && SES.role === 'teacher' && !SES.demo) { if (st.cls.net === 'p2p' && !HOST) startHost(st.cls); touchActive(st.cls); }
     render();
   });
 }
+let HOST = null;
+function startHost(cls) {
+  if (HOST || !window.Peer || !MNS.p2pHost) return;
+  HOST = MNS.p2pHost(store, cls.id, { onStatus: s => { U.hostSt = s; render(); }, onPresence: p => { U.online = p; render(); } });
+}
+function stopHost() { if (HOST) { try { HOST.stop(); } catch (e) {} HOST = null; } U.hostSt = ''; U.online = {}; }
+let lastTouch = 0;
+function touchActive(cls) { if (Date.now() - lastTouch < 3600e3) return; lastTouch = Date.now(); store.setClass(cls.id, { lastActiveAt: Date.now() }).catch(() => {}); }
 function leave() {
+  stopHost();
+  const pc = stores['p2p:' + (SES && SES.classId)]; if (pc) { try { pc.close(); } catch (e) {} delete stores['p2p:' + SES.classId]; }
   if (unsub) { unsub(); unsub = null; }
   setSes(null); D = null; U.finale = false; U.creating = false; U.tab = 'dash'; U.stab = 'my'; U.reveal = false;
   render(true);
@@ -250,10 +282,12 @@ function createForm() {
     <label class="chk"><input type="radio" name="cMode" value="full" checked> <span><b>풀 모드</b> · 학생이 태블릿으로 참여 (초3 이상 추천)</span></label>
     <label class="chk"><input type="radio" name="cMode" value="lite"> <span><b>라이트 모드</b> · 학생 기기 없이 교사 화면만 (저학년용)</span></label>
    </div>
-   ${FB_CFG ? `<label class="f">데이터 저장 위치</label><div class="col">
-    <label class="chk"><input type="radio" name="cStore" value="cloud" checked> <span><b>☁ 클라우드(Firebase)</b> · 여러 기기가 실시간 연동</span></label>
-    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 시험용 (다른 기기에서 접속 불가)</span></label></div>`
-      : `<div class="warn">☁ Firebase가 아직 연결되지 않아 <b>이 기기에만</b> 저장돼요. 학생이 각자 태블릿으로 들어오려면 README의 「Firebase 연결」을 먼저 해 주세요.</div>`}
+   <label class="f">학생 정보 저장 위치</label><div class="col">
+    <label class="chk"><input type="radio" name="cStore" value="p2p" checked> <span><b>📡 선생님 컴퓨터에만 저장</b> <span class="sub">(추천)</span> · 학생 이름·기록이 인터넷 서버에 올라가지 않아요. 수업 시간에 이 화면을 열어 두세요.</span></label>
+    <label class="chk"><input type="radio" name="cStore" value="local"> <span><b>💾 이 기기만</b> · 혼자 해 보는 시험용 (학생 태블릿 접속 불가)</span></label>
+    ${FB_CFG ? '<label class="chk"><input type="radio" name="cStore" value="cloud"> <span><b>☁ 클라우드(Firebase)</b> · 이름이 인터넷 서버에 저장돼요. 실제 학생 이름에는 권장하지 않아요.</span></label>' : ''}</div>
+   <label class="f" for="cKeep">자동 삭제 <span class="sub">(📡 선택 시 · 마지막 활동 뒤 이 기간이 지나면 선생님 컴퓨터에서 지워요)</span></label>
+   <select id="cKeep" class="inp" data-keep><option value="7">7일</option><option value="14">14일</option><option value="30" selected>30일</option><option value="90">90일</option></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="cAskName" checked data-keep> <span><b>번호와 함께 이름도 입력</b> <span class="sub">(번호를 잘못 누르는 실수를 막아요 · 추천)</span></span></label>
    <label class="f">학생 로그인 방식</label>
    <div class="col">
@@ -285,7 +319,7 @@ async function doStudentLogin() {
   if (!code) return toast('반 코드를 입력해 주세요.', 'bad');
   if (!no) return toast('출석번호를 입력해 주세요.', 'bad');
   const f = await findClass(code);
-  if (!f) { failLock(); return toast('반 코드를 찾을 수 없어요. 코드를 다시 확인해 주세요.', 'bad'); }
+  if (!f) return p2pStudentLogin(code, no, pin);
   if (f.cls.mode === 'lite') return toast('이 반은 라이트 모드예요. 선생님 화면에서 함께 진행해요.', 'bad');
   const mode = loginModeOf(f.cls), did = devId();
   const state = await fetchState(f.st, code);
@@ -325,6 +359,21 @@ async function doStudentLogin() {
   await enterClass({ role: 'student', classId: code, store: f.kind, studentId: s.id, pin: usePin, did: mode === 'device' ? did : '' });
 }
 
+async function p2pStudentLogin(code, no, pin) {
+  if (!window.Peer) return toast('이 기기에서는 연결 기능을 쓸 수 없어요. 다른 브라우저로 열어 보세요.', 'bad');
+  const btn = $('[data-act=studentLogin]'); if (btn) { btn.disabled = true; btn.textContent = '선생님 컴퓨터에 연결하는 중…'; }
+  const cred = { no, nm: $('#jName').value.trim(), pin, did: devId() };
+  const old = stores['p2p:' + code]; if (old) { try { old.close(); } catch (e) {} }
+  const cl = MNS.p2pClient(code, cred); stores['p2p:' + code] = cl;
+  const r = await cl.start();
+  if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || '들어가기'; }
+  if (!r.ok) { cl.close(); delete stores['p2p:' + code]; if (!r.retry) failLock(); return toast(r.err, 'bad'); }
+  if (r.created) toast('비밀번호를 만들었어요. 잊어버리면 선생님께 물어보세요.', 'good');
+  loginFails.n = 0; U.stab = 'my';
+  cred.pin = r.pin; cred.did = r.did;
+  await enterClass({ role: 'student', classId: code, store: 'p2p', studentId: r.studentId, pin: r.pin, did: r.did, cred });
+}
+
 async function doTeacherLogin() {
   if (lockedMsg()) return;
   const code = $('#tCode').value.trim().toUpperCase(), pin = $('#tPin').value.trim();
@@ -341,7 +390,7 @@ async function doTeacherLogin() {
 async function doCreateClass() {
   const name = $('#cName').value.trim(), pin = $('#cPin').value.trim();
   const mode = ($('input[name=cMode]:checked') || {}).value || 'full';
-  const kind = FB_CFG ? (($('input[name=cStore]:checked') || {}).value || 'cloud') : 'local';
+  const sel = ($('input[name=cStore]:checked') || {}).value || 'p2p', kind = sel === 'cloud' && FB_CFG ? 'cloud' : 'local', net = sel === 'p2p' ? 'p2p' : '';
   if (!name) return toast('반 이름을 입력해 주세요.', 'bad');
   if (pin && !/^\d{4,8}$/.test(pin)) return toast('선생님 PIN은 숫자 4~8자리예요. 없이 쓰려면 비워 두세요.', 'bad');
   let st; try { st = await getStore(kind); } catch (e) { return toast(e.message, 'bad'); }
@@ -349,8 +398,8 @@ async function doCreateClass() {
   try { do { code = newCode(); tries++; } while (await st.getClass(code) && tries < 10); }
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
   const rc = pin ? '' : newRecovery();
-  const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, teacherPinHash: pin ? await hashPin(code, pin) : '', recoveryHash: rc ? await hashPin(code, normRc(rc)) : '', dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
+  const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, net, keepDays: net ? (+$('#cKeep').value || 30) : 0, lastActiveAt: Date.now(), teacherPinHash: pin ? await hashPin(code, pin) : '', recoveryHash: rc ? await hashPin(code, normRc(rc)) : '', dailyMission: null,
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, noteMode: 'flagged', yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });

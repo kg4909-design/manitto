@@ -24,6 +24,7 @@ async function dispatch(a, el) {
   }
   if (!SES || !D) return;
   if (await recordAction(a, el)) return;
+  if (await extraAction(a, el)) return;
   if (SES.role === 'teacher') { if (U.finale && finaleAction(a, el)) return; return teacherAction(a, el); }
   if (SES.role === 'student') return studentAction(a, el);
 }
@@ -46,8 +47,8 @@ document.addEventListener('change', e => {
   if (t.name === 'mm') U.mm = t.value;
   if (t.id === 'mSplit') U.mSplit = t.checked;
   if (t.classList && t.classList.contains('selchk')) { U.sel = U.sel || {}; if (t.checked) U.sel[t.dataset.id] = true; else delete U.sel[t.dataset.id]; render(true); }
-  if (/^f(Check|Obs|Know|Guide)$/.test(t.id) && SES && SES.role === 'teacher' && D) {
-    store.setClass(SES.classId, { settings: { ...D.cls.settings, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked } } }).then(() => toast('저장했어요.', 'good'));
+  if (/^f(Check|Obs|Know|Guide|Gift)$/.test(t.id) && SES && SES.role === 'teacher' && D) {
+    store.setClass(SES.classId, { settings: { ...D.cls.settings, features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift') ? $('#fGift').checked : false } } }).then(() => toast('저장했어요.', 'good'));
   }
   if (t.id === 'sAskName' && SES && SES.role === 'teacher' && D) {
     store.setClass(SES.classId, { settings: { ...D.cls.settings, askName: t.checked } }).then(() => toast('저장했어요.', 'good'));
@@ -68,11 +69,33 @@ document.addEventListener('input', e => {
 document.addEventListener('focusout', () => { setTimeout(() => { if (pendingRender) { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render(); } }, 120); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').classList.contains('on')) { const r = window.__cf; closeModal(); if (r) { r(false); window.__cf = null; } } });
 
+/* 선생님 컴퓨터에 저장된 반은 마지막 활동 뒤 정해 둔 기간이 지나면 지워요 (학생 정보를 오래 두지 않기 위해) */
+function purgeExpired() {
+  let db = null; try { db = JSON.parse(localStorage.getItem('manitto_db_v1')); } catch (e) { return; }
+  if (!db || !db.classes) return;
+  const gone = [];
+  Object.keys(db.classes).forEach(id => {
+    const c = db.classes[id], cls = c.cls; if (!cls || cls.net !== 'p2p' || !cls.keepDays) return;
+    let last = Math.max(cls.createdAt || 0, cls.lastActiveAt || 0);
+    Object.keys(c.logs || {}).forEach(k => { last = Math.max(last, c.logs[k].createdAt || 0); });
+    Object.keys(c.students || {}).forEach(k => { last = Math.max(last, c.students[k].lastSeenAt || 0); });
+    if (Date.now() - last > cls.keepDays * DAY) { delete db.classes[id]; gone.push(cls.name); forgetDevice(id, true); if (SES && SES.classId === id) setSes(null); }
+  });
+  if (gone.length) { try { localStorage.setItem('manitto_db_v1', JSON.stringify(db)); } catch (e) {} U.purged = gone; }
+}
+window.addEventListener('online', () => { U.offline = false; render(); });
+window.addEventListener('offline', () => { U.offline = true; render(); });
+U.offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+if (window.MN_PEER_OPT) window.__mn = { get D() { return D; }, get SES() { return SES; }, get store() { return store; }, get U() { return U; }, get HOST() { return HOST; } };   // 시험용(자체 중개 서버를 쓸 때만)
+
 (function start() {
+  purgeExpired();
   const qc = new URLSearchParams(location.search).get('c');
   if (qc) U.joinCode = qc.toUpperCase().slice(0, 8);
   // 다른 반의 QR로 들어왔다면 저장된 자동 로그인은 쓰지 않고 입장 화면을 보여 줘요
   if (qc && SES && SES.classId !== U.joinCode) setSes(null);
   if (SES && SES.classId) enterClass(SES); else render(true);
+  if (U.purged && U.purged.length) toast('보관 기간이 지나 「' + U.purged.join('」, 「') + '」 반의 학생 정보를 이 컴퓨터에서 지웠어요.', 'bad');
   if (window.BWJ) BWJ.init({ game: '우리 반 비밀 천사: 마니또', ver: 'v0.1' });
 })();

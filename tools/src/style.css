@@ -203,3 +203,5 @@ label.f{font-weight:inherit;color:#3b4a6b}
 .dots{display:flex;gap:5px}.dot2{width:12px;height:12px;border-radius:50%;border:2px solid var(--pri2);background:#fff}.dot2.on{background:var(--pri);border-color:var(--pri)}
 .gl{margin:6px 0 6px 20px;padding:0;line-height:1.55}.gl li{margin:4px 0}
 @media (max-width:480px){.ckrow{flex-wrap:wrap}.ckctl{flex-direction:row;align-items:center;width:100%;justify-content:space-between;padding-left:46px}}
+
+.netbar{position:sticky;top:0;z-index:5;margin:8px 0}
