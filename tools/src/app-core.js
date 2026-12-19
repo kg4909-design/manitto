@@ -37,6 +37,7 @@ function rememberDevice(ses, cls) {
   }
 }
 function forgetDevice(classId, dropRoom) {
+  try { if (classId && MNS.p2pForget) MNS.p2pForget(classId); } catch (e) {}   // 태블릿에 보관한 화면·기록도 지워요
   const d = lsj('mn_dev'); if (d && (!classId || d.classId === classId)) lss('mn_dev', null);
   if (dropRoom && classId) lss('mn_rooms', myRooms().filter(x => x.id !== classId));
 }
@@ -149,7 +150,7 @@ function render(force) {
 
 function netBannerHTML() {
   if (U.offline) return '<div class="warn netbar">📶 <b>인터넷이 끊겼어요.</b> 와이파이를 확인해 주세요. 다시 연결되면 자동으로 이어져요.</div>';
-  if (SES && SES.role === 'student' && SES.store === 'p2p' && U.net && U.net !== 'online') return '<div class="warn netbar">📶 <b>선생님 컴퓨터와 연결이 끊겼어요.</b> 다시 연결하는 중이에요… 잠시만 기다려 주세요. (지금 적은 내용은 저장되지 않을 수 있어요)</div>';
+  if (SES && SES.role === 'student' && SES.store === 'p2p' && U.net && U.net !== 'online') { const n = store && store.pending ? store.pending() : 0; return '<div class="warn netbar">📶 <b>선생님 컴퓨터와 연결하는 중이에요.</b> 연결이 안 돼도 쓸 수 있어요. 지금 쓴 기록은 <b>이 태블릿에 저장</b>돼 있다가 연결되면 자동으로 올라가요.' + (n ? ' <b>(올라가기를 기다리는 기록 ' + n + '개)</b>' : '') + '</div>'; }
   if (SES && SES.role === 'teacher' && D && D.cls.net === 'p2p') {
     if (U.hostSt === 'dup') return '<div class="warn netbar">⚠ 이 반이 <b>다른 창(또는 다른 컴퓨터)에서 이미 열려 있어요.</b> 그 창을 닫으면 여기서 자동으로 이어져요. 학생은 지금 이 창에 연결되지 않아요.</div>';
     if (U.hostSt === 'offline') return '<div class="warn netbar">📶 <b>학생 연결을 준비하지 못했어요.</b> 인터넷(와이파이)을 확인해 주세요. 자동으로 다시 시도해요.</div>';
@@ -184,6 +185,8 @@ async function enterClass(ses) {
   if (store.name === 'p2p') {
     store.onStatus = s => { U.net = s; render(); };
     store.onFail = (msg, fatal) => { toast(msg, 'bad'); if (fatal) { forgetDevice(ses.classId); leave(); } };
+    store.onNotice = (msg, bad) => toast(msg, bad ? 'bad' : 'good');
+    if (ses.role === 'student') U.net = store.status || '';   // 저장된 화면으로 열 때도 연결 중 안내 띠가 바로 보이게
   }
   render(true);
   unsub = store.subscribe(ses.classId, st => {

@@ -45,6 +45,7 @@ function tDash() {
   <div class="card"><h2>🚦 신호등 모니터링</h2>
     <div class="stats"><div class="stat"><span class="sig green"></span><b>${cnt('green')}</b>활발</div><div class="stat"><span class="sig yellow"></span><b>${cnt('yellow')}</b>주의</div><div class="stat"><span class="sig red"></span><b>${cnt('red')}</b>위험</div></div>
     <div class="sub" style="margin:8px 0">🟢 최근 ${D.cls.settings.yellowDays}일 안에 활동 · 🟡 ${D.cls.settings.yellowDays}일 이상 활동 없음 · 🔴 ${D.cls.settings.redDays}일 이상 무응답 또는 받는 친구가 「받은 게 없어요」를 보냄 (설정에서 바꿀 수 있어요)</div>
+    ${c.net === 'p2p' ? '<div class="sub" style="margin:0 0 8px">태블릿이 연결되지 않은 친구는 쓴 기록이 아직 안 올라왔을 수 있어요. 올라오면 쓴 시각 기준으로 자동으로 바뀌어요.</div>' : ''}
     ${c.status === 'setup' ? '<div class="info">활동을 시작하면 이 날부터 기간을 세요.</div>' : ''}
     ${stats.length ? `<div class="scroll"><table class="tbl"><thead><tr><th></th><th>마니또 → 대상</th><th>최근 활동</th><th>누적</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub">매칭이 끝나면 여기에 표시돼요.</div>'}
     ${U.reveal ? '' : '<div class="sub" style="margin-top:6px">🔒 이름은 가려져 있어요. 오른쪽 위 「👁 비밀 보기」를 누르면 보여요.</div>'}</div>

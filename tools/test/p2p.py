@@ -97,13 +97,13 @@ try:
     # --- 선생님 컴퓨터가 닫혔을 때: 학생에게 연결 끊김 안내 + 다시 열면 자동 재연결 ---
     T.click('[data-act=logout]'); time.sleep(1.5)
     A.wait_for_function("window.__mn.U.net && window.__mn.U.net!=='online'", timeout=15000)
-    check('선생님 화면을 닫으면 학생에게 「연결이 끊겼어요」 안내', '연결이 끊겼어요' in A.inner_text('#app'), A.inner_text('#app')[:200])
+    check('선생님 화면을 닫으면 학생에게 「선생님 컴퓨터와 연결하는 중」 안내', '선생님 컴퓨터와 연결하는 중' in A.inner_text('#app'), A.inner_text('#app')[:200])
     try:
         A.fill('#nTx', '끊긴 동안 쓴 글'); 
     except Exception: pass
     T.click('[data-act=openRoom]'); time.sleep(1)
     A.wait_for_function("window.__mn.U.net==='online'", timeout=40000); time.sleep(.5)
-    check('선생님이 다시 열면 학생이 자동으로 다시 연결', '연결이 끊겼어요' not in A.inner_text('#app'))
+    check('선생님이 다시 열면 학생이 자동으로 다시 연결', '선생님 컴퓨터와 연결하는 중' not in A.inner_text('#app'))
     check('다시 연결 뒤에도 선생님 화면 연결 수 표시', '명 연결' in T.inner_text('.top'), T.inner_text('.top'))
     # --- 한 태블릿은 한 친구만 / 기기 풀기 ---
     sid3 = T.evaluate("window.__mn.D.students.find(s=>s.number===3).id"); sid4 = T.evaluate("window.__mn.D.students.find(s=>s.number===4).id")
