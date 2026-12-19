@@ -3315,12 +3315,19 @@ var qrcode = function() {
   function nn(t) { return String(t || '').normalize('NFC').replace(/\s+/g, '').toLowerCase(); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   var MSG_UNAVAIL = '선생님 컴퓨터를 찾지 못했어요. 반 코드가 맞는지, 선생님 컴퓨터에 마니또 화면이 켜져 있는지 확인해 주세요.';
+  /* 시간 초과는 어디서 멈췄는지에 따라 안내를 나눠요 (선생님이 학생에게 문구를 물어보면 원인을 알 수 있어요) */
+  var MSG_SLOW = {
+    signal: '인터넷 서버에 연결하지 못했어요. 학교 인터넷이 이 기능을 막고 있을 수 있어요. 선생님께 알려 주세요. (서버 연결 시간 초과)',
+    conn: '선생님 컴퓨터는 찾았지만 직접 연결이 되지 않아요. 학교 인터넷이 막고 있을 수 있어요. 선생님께 알려 주세요. (직접 연결 시간 초과)',
+    login: '선생님 컴퓨터가 답이 없어요. 잠시 뒤 다시 해 보세요. (답변 시간 초과)'
+  };
+  var MSG_RELEASED = '선생님이 이 태블릿의 연결을 풀었어요. 다시 들어오려면 반 코드·번호·이름을 넣어 주세요.';
 
   /* ================= 호스트 (선생님 컴퓨터) ================= */
   S.p2pHost = function (local, classId, cb) {
     cb = cb || {};
     var peer = null, recs = [], cache = null, stopped = false, status = 'connecting', unsub = null, pubT = 0, hb = 0, openT = 0;
-    var dupTries = 0, seen = {}, fails = {}, last = {};
+    var dupTries = 0, seen = {}, fails = {}, last = {}, binds = {}, bindT = 0;
     function setStatus(s) { if (status !== s) { status = s; if (cb.onStatus) cb.onStatus(s); } }
     function presence() { var o = {}; recs.forEach(function (r) { if (r.sid && r.conn.open) o[r.sid] = true; }); return o; }
     function notifyPresence() { if (cb.onPresence) cb.onPresence(presence()); }
@@ -3361,8 +3368,13 @@ var qrcode = function() {
       var bad = function (msg) { f.n = (Date.now() - f.t > 60000 ? 0 : f.n) + 1; f.t = Date.now(); fails[key] = f; return { ok: false, err: msg }; };
       var set = (st.cls && st.cls.settings) || {}, mode = set.loginMode || 'given';
       var no = parseInt(m.no, 10);
-      var s = st.students.filter(function (x) { return x.number === no && !x.isTeacher; })[0];
-      if (!s) return bad('번호를 찾을 수 없어요. 번호를 다시 확인해 주세요.');
+      var pupils = st.students.filter(function (x) { return !x.isTeacher; });
+      if (!pupils.length) return { ok: false, err: '이 반에는 아직 학생 명단이 없어요. 선생님께 알려 주세요.', retry: true };
+      var s = pupils.filter(function (x) { return x.number === no; })[0];
+      if (!s) {
+        var nums = pupils.map(function (x) { return x.number; }).sort(function (a, b) { return a - b; });
+        return bad('번호를 찾을 수 없어요. 이 반 번호는 ' + nums[0] + '번~' + nums[nums.length - 1] + '번이에요. 다시 확인해 주세요.');
+      }
       if (set.askName) {
         var n = nn(m.name);
         if (!n) return { ok: false, err: '이름도 적어 주세요.' };
@@ -3372,8 +3384,16 @@ var qrcode = function() {
       var pin = String(m.pin || ''), patch = null, usePin = '', created = false;
       if (mode === 'device') {
         if (!m.did) return { ok: false, err: '이 기기를 확인하지 못했어요. 새로고침 해 주세요.' };
+        /* 한 태블릿은 한 친구만: 이미 다른 번호로 쓰는 태블릿이면 막아요 (남의 번호로 들어가 마니또를 엿보는 것을 막기 위해) */
+        var other = st.students.filter(function (x) { return x.id !== s.id && x.deviceId === m.did; })[0];
+        if (other) return { ok: false, err: '이 태블릿은 이미 다른 번호로 쓰고 있어요. 바꾸려면 선생님께 말씀드려 주세요.' };
         if (s.deviceId && s.deviceId !== m.did) return { ok: false, err: '이 번호는 다른 기기에서 쓰고 있어요. 내 번호가 맞다면 선생님께 말씀드려 주세요.' };
-        if (!s.deviceId) patch = { id: s.id, deviceId: m.did };
+        if (!s.deviceId) {
+          /* 선생님이 풀어 준 번호를, 저장된 정보로 자동 재접속한 옛 태블릿이 슬쩍 다시 차지하지 못하게 해요 */
+          if (m.auto && !(binds[s.id] && Date.now() - binds[s.id] < 2500)) return { ok: false, err: MSG_RELEASED };
+          patch = { id: s.id, deviceId: m.did };
+        }
+        binds[s.id] = Date.now();
       } else if (mode === 'own') {
         if (!s.pin) {
           if (!/^\d{4}$/.test(pin)) return { ok: false, err: '처음 들어왔네요! 비밀번호로 쓸 숫자 4자리를 아래 칸에 적어 주세요. 다른 곳에서 쓰는 번호는 쓰지 마세요.' };
@@ -3444,7 +3464,7 @@ var qrcode = function() {
       if (m.t === 'pong') return;
       if (m.t === 'hello') {
         var r = login(rec, m); r.t = 'res'; r.id = m.id;
-        if (r.ok) { rec.sid = r.studentId; rec.sent = ''; }
+        if (r.ok) { rec.sid = r.studentId; rec.did = m.did || ''; rec.bound = !!rec.did && (((cache && cache.cls && cache.cls.settings) || {}).loginMode === 'device'); rec.sent = ''; }
         send(rec, r); notifyPresence(); if (r.ok) publishTo(rec);
         return;
       }
@@ -3484,7 +3504,22 @@ var qrcode = function() {
     }
     function publishAll() { clearTimeout(pubT); pubT = setTimeout(function () { recs.slice().forEach(publishTo); }, 120); }
 
-    unsub = local.subscribe(classId, function (st) { cache = st; publishAll(); });
+    /* 선생님이 「기기 풀기」를 누르면, 지금 연결돼 있던 그 태블릿에게 알려 로그인을 지우게 해요 */
+    function checkBinding() {
+      var set = (cache && cache.cls && cache.cls.settings) || {};
+      if (set.loginMode !== 'device') return;
+      recs.slice().forEach(function (r) {
+        if (!r.sid || !r.did) return;
+        var s = cache.students.filter(function (x) { return x.id === r.sid; })[0];
+        if (!s) return;   // 명단에서 지운 경우는 학생 화면이 따로 안내해요
+        if (s.deviceId === r.did) { r.bound = true; return; }
+        if (!r.bound) return;
+        var age = Date.now() - (binds[r.sid] || 0);
+        if (age < 2500) { clearTimeout(bindT); bindT = setTimeout(checkBinding, 2700 - age); return; }   // 방금 묶은 직후엔 저장이 반영되기를 기다려요
+        send(r, { t: 'kick', reason: MSG_RELEASED }); r.bound = false; r.sid = null; setTimeout(function () { try { r.conn.close(); } catch (e) {} }, 400);
+      });
+    }
+    unsub = local.subscribe(classId, function (st) { cache = st; checkBinding(); publishAll(); });
     hb = setInterval(function () {
       var now = Date.now();
       recs.slice().forEach(function (r) {
@@ -3498,7 +3533,7 @@ var qrcode = function() {
       online: presence,
       count: function () { return Object.keys(presence()).length; },
       stop: function () {
-        stopped = true; clearTimeout(openT); clearTimeout(pubT); clearInterval(hb); if (unsub) unsub();
+        stopped = true; clearTimeout(openT); clearTimeout(pubT); clearTimeout(bindT); clearInterval(hb); if (unsub) unsub();
         recs.slice().forEach(function (r) { send(r, { t: 'bye', reason: '선생님이 반을 닫았어요.' }); });
         try { peer && peer.destroy(); } catch (e) {} recs = [];
       }
@@ -3508,7 +3543,7 @@ var qrcode = function() {
   /* ================= 클라이언트 (학생 태블릿) ================= */
   S.p2pClient = function (classId, cred) {
     var peer = null, conn = null, cbs = [], loggedIn = false, closed = false, lastState = null, lastRx = 0;
-    var pend = {}, seq = 1, hbT = 0, reT = 0, tries = 0, attempting = null;
+    var pend = {}, seq = 1, hbT = 0, reT = 0, tries = 0, attempting = null, everIn = false;
     var api = { name: 'p2p', onStatus: null, onFail: null, status: 'connecting' };
     function setStatus(s) { if (api.status !== s) { api.status = s; if (api.onStatus) api.onStatus(s); } }
     function sendM(m) { try { if (conn && conn.open) { conn.send(m); return true; } } catch (e) {} return false; }
@@ -3518,9 +3553,9 @@ var qrcode = function() {
     /* 한 번 연결해서 로그인까지 */
     function attempt() {
       return new Promise(function (resolve) {
-        var done = false, hello = 'h' + (seq++);
+        var done = false, hello = 'h' + (seq++), stage = 'signal';
         var finish = function (r) { if (done) return; done = true; clearTimeout(to); resolve(r); };
-        var to = setTimeout(function () { cleanupPeer(); finish({ ok: false, err: MSG_UNAVAIL, retry: true }); }, LOGIN_TIMEOUT);
+        var to = setTimeout(function () { cleanupPeer(); finish({ ok: false, err: MSG_SLOW[stage], retry: true }); }, LOGIN_TIMEOUT);
         try { peer = new window.Peer(peerOpt()); } catch (e) { finish({ ok: false, err: '연결 기능을 시작하지 못했어요. 새로고침 해 주세요.', retry: true }); return; }
         var myPeer = peer;
         peer.on('error', function (e) {
@@ -3529,16 +3564,18 @@ var qrcode = function() {
           else if (!loggedIn || done) { if (!done) { cleanupPeer(); finish({ ok: false, err: '인터넷 연결을 확인해 주세요. (' + (e && e.type || '오류') + ')', retry: true }); } }
         });
         peer.on('open', function () {
+          stage = 'conn';
           conn = peer.connect(PREFIX + classId, { reliable: true, serialization: 'json' });
           var mine = conn;
           conn.on('open', function () {
-            sendM({ t: 'hello', id: hello, no: cred.no, name: cred.nm, pin: cred.pin, did: cred.did });
+            stage = 'login';
+            sendM({ t: 'hello', id: hello, no: cred.no, name: cred.nm, pin: cred.pin, did: cred.did, auto: !!(cred.auto || everIn) });
           });
           conn.on('data', function (m) {
             if (mine !== conn) return;
             lastRx = Date.now();
             if (m.t === 'res' && m.id === hello) {
-              if (m.ok) { loggedIn = true; tries = 0; setStatus('online'); finish(m); }
+              if (m.ok) { loggedIn = true; everIn = true; tries = 0; setStatus('online'); finish(m); }
               else { cleanupPeer(); finish(m); }
               return;
             }
@@ -3553,6 +3590,7 @@ var qrcode = function() {
       if (m.t === 'state') { lastState = m.s; cbs.slice().forEach(function (f) { f(lastState); }); return; }
       if (m.t === 'ping') { sendM({ t: 'pong' }); return; }
       if (m.t === 'bye') { onLost(); return; }
+      if (m.t === 'kick') { var kf = api.onFail; api.close(); if (kf) kf(m.reason || MSG_RELEASED, true); return; }
       if (m.t === 'res' && pend[m.id]) { var p = pend[m.id]; delete pend[m.id]; clearTimeout(p.t); if (m.ok) p.res(); else p.rej(new Error(m.err || '저장하지 못했어요.')); }
     }
     function onLost() {
@@ -3660,7 +3698,7 @@ const stopHolds = [];
 async function getStore(kind, ses) {
   if (kind === 'p2p') {
     const k = 'p2p:' + ses.classId;
-    if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, ses.cred || {});
+    if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, Object.assign({}, ses.cred || {}, { auto: true }));   // 저장된 정보로 다시 여는 경우
     return stores[k];
   }
   if (kind === 'cloud') throw new Error('클라우드 저장 방식은 더 이상 쓰지 않아요. 새 반을 만들어 주세요.');
@@ -3774,9 +3812,9 @@ function viewHTML() {
 function topBar() {
   const c = D.cls;
   const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
-  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span>' + (SES.role === 'teacher' && c.net === 'p2p' ? '<span class="pill ' + (U.hostSt === 'ready' ? 'g' : 'y') + '">📡 ' + (U.hostSt === 'ready' ? Object.keys(U.online || {}).length + '명 연결' : '준비 중') + '</span>' : '') + '<span class="sp"></span><span class="sub">' + who + '</span>' +
+  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span>' + (SES.role === 'teacher' && c.net === 'p2p' ? '<span class="pill ' + (U.hostSt === 'ready' ? 'g' : 'y') + '">📡 ' + (U.hostSt === 'ready' ? '연결 준비됨 · ' + Object.keys(U.online || {}).length + '명 연결' : '준비 중…') + '</span>' : '') + '<span class="sp"></span><span class="sub">' + who + '</span>' +
     (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
-    (SES.role === 'student' && !SES.demo ? '<button class="btn sm" data-act="switchFriend">🔄 다른 친구로 바꾸기</button>' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
+    (SES.role === 'student' && !SES.demo ? '' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
 }
 
 /* ---------- 입장/퇴장 ---------- */
@@ -4495,12 +4533,12 @@ async function teacherAction(a, el) {
     case 'resetLogin': {
       const s = stuById(id), m = loginModeOf(D.cls);
       await store.patchStudents(cid, [m === 'device' ? { id, deviceId: '' } : { id, pin: '' }]);
-      toast(s.name + (m === 'device' ? ' 학생이 다른 기기로 다시 들어올 수 있어요.' : ' 학생이 비밀번호를 다시 만들어요.'), 'good'); break;
+      toast(s.name + (m === 'device' ? ' 학생의 태블릿 연결을 풀었어요. 그 태블릿은 로그아웃되고, 다시 번호·이름을 넣어야 해요.' : ' 학생이 비밀번호를 다시 만들어요.'), 'good'); break;
     }
     case 'resetAllLogin': {
       const m = loginModeOf(D.cls), list = D.students.filter(s => !s.isTeacher && (m === 'device' ? s.deviceId : s.pin));
       if (!list.length) return toast('풀 학생이 없어요.', 'good');
-      if (!await askConfirm(m === 'device' ? '모든 기기를 풀까요?' : '모든 비밀번호를 지울까요?', list.length + '명의 ' + (m === 'device' ? '기기 연결이 풀려요. 학생들은 다시 번호로 들어가면 돼요.' : '비밀번호가 지워져요. 학생들이 다시 만들어야 해요.'), '풀기', true)) return;
+      if (!await askConfirm(m === 'device' ? '모든 기기를 풀까요?' : '모든 비밀번호를 지울까요?', list.length + '명의 ' + (m === 'device' ? '기기 연결이 풀리고, 지금 연결된 태블릿은 로그아웃돼요. 학생들은 반 코드·번호·이름을 다시 넣어야 해요.' : '비밀번호가 지워져요. 학생들이 다시 만들어야 해요.'), '풀기', true)) return;
       await store.patchStudents(cid, list.map(s => m === 'device' ? { id: s.id, deviceId: '' } : { id: s.id, pin: '' }));
       toast(list.length + '명을 풀었어요.', 'good'); break;
     }
@@ -5233,7 +5271,7 @@ async function dispatch(a, el) {
     case 'cfNo': { const r = window.__cf; closeModal(); r && r(false); return; }
     case 'closeModal': closeModal(); return;
     case 'logout': case 'home': if (SES && SES.role === 'teacher' && !SES.demo) forgetDevice(SES.classId); leave(); return;
-    case 'switchFriend': {
+    case 'switchFriend': {   // 화면 버튼은 없앴어요(한 기기 한 친구). 자동 시험이 이 동작을 써요.
       if (!await askConfirm('다른 친구로 바꿀까요?', '이 태블릿에 저장된 내 로그인이 지워져요. 다시 들어올 때는 반 코드·번호·비밀번호가 필요해요.', '바꾸기', true)) return;
       forgetDevice(SES && SES.classId); leave(); return;
     }

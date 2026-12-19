@@ -430,12 +430,12 @@ async function teacherAction(a, el) {
     case 'resetLogin': {
       const s = stuById(id), m = loginModeOf(D.cls);
       await store.patchStudents(cid, [m === 'device' ? { id, deviceId: '' } : { id, pin: '' }]);
-      toast(s.name + (m === 'device' ? ' 학생이 다른 기기로 다시 들어올 수 있어요.' : ' 학생이 비밀번호를 다시 만들어요.'), 'good'); break;
+      toast(s.name + (m === 'device' ? ' 학생의 태블릿 연결을 풀었어요. 그 태블릿은 로그아웃되고, 다시 번호·이름을 넣어야 해요.' : ' 학생이 비밀번호를 다시 만들어요.'), 'good'); break;
     }
     case 'resetAllLogin': {
       const m = loginModeOf(D.cls), list = D.students.filter(s => !s.isTeacher && (m === 'device' ? s.deviceId : s.pin));
       if (!list.length) return toast('풀 학생이 없어요.', 'good');
-      if (!await askConfirm(m === 'device' ? '모든 기기를 풀까요?' : '모든 비밀번호를 지울까요?', list.length + '명의 ' + (m === 'device' ? '기기 연결이 풀려요. 학생들은 다시 번호로 들어가면 돼요.' : '비밀번호가 지워져요. 학생들이 다시 만들어야 해요.'), '풀기', true)) return;
+      if (!await askConfirm(m === 'device' ? '모든 기기를 풀까요?' : '모든 비밀번호를 지울까요?', list.length + '명의 ' + (m === 'device' ? '기기 연결이 풀리고, 지금 연결된 태블릿은 로그아웃돼요. 학생들은 반 코드·번호·이름을 다시 넣어야 해요.' : '비밀번호가 지워져요. 학생들이 다시 만들어야 해요.'), '풀기', true)) return;
       await store.patchStudents(cid, list.map(s => m === 'device' ? { id: s.id, deviceId: '' } : { id: s.id, pin: '' }));
       toast(list.length + '명을 풀었어요.', 'good'); break;
     }

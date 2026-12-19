@@ -63,7 +63,7 @@ with sync_playwright() as p:
     check('학생: 번호·PIN으로 처음 로그인', view(sp) == 'student' and '나다' in sp.inner_text('.top'), sp.inner_text('#app')[:80])
     sp.close(); sp = sctx.new_page(); sp.on('pageerror', lambda e: errs.append(str(e))); sp.goto(URL, wait_until='domcontentloaded'); sp.wait_for_selector('#bwj-intro', state='detached', timeout=8000); time.sleep(.6)
     check('학생: 다시 열면 번호·PIN 없이 자동 로그인', view(sp) == 'student' and '나다' in sp.inner_text('.top'), sp.inner_text('#app')[:80])
-    check('학생: 상단에 「다른 친구로 바꾸기」', '다른 친구로 바꾸기' in sp.inner_text('.top'))
+    check('학생: 「다른 친구로 바꾸기」 버튼이 없음(한 기기 한 친구)', '다른 친구로 바꾸기' not in sp.inner_text('.top') and sp.locator('[data-act=switchFriend]').count() == 0)
     # 다른 반 QR 주소로 들어오면 자동 로그인 대신 입장 화면
     sp.goto(URL + '?c=ZZZZZZ', wait_until='domcontentloaded'); sp.wait_for_selector('#bwj-intro', state='detached', timeout=8000); time.sleep(.5)
     check('학생: 다른 반 QR로 들어오면 입장 화면(코드 채워짐)', view(sp) == 'home' and sp.input_value('#jCode') == 'ZZZZZZ', view(sp))
@@ -78,9 +78,9 @@ with sync_playwright() as p:
     # 다른 친구로 바꾸기
     sp.fill('#jCode', code); sp.fill('#jNo', '1'); sp.fill('#jPin', pins['1']); sp.click('[data-act=studentLogin]'); time.sleep(.8)
     check('학생: 다른 번호로 로그인', view(sp) == 'student' and '가나' in sp.inner_text('.top'))
-    sp.click('[data-act=switchFriend]'); sp.wait_for_selector('#modal.on'); check('바꾸기 확인창', '다른 친구로 바꿀까요' in sp.inner_text('#modal'))
+    sp.evaluate("(()=>{const b=document.createElement('button');b.dataset.act='switchFriend';b.id='__swf';document.body.appendChild(b);b.click();})()"); sp.wait_for_selector('#modal.on'); check('바꾸기 확인창(시험용 직접 호출)', '다른 친구로 바꿀까요' in sp.inner_text('#modal'))
     sp.click('[data-act=cfNo]'); check('취소하면 그대로', view(sp) == 'student')
-    sp.click('[data-act=switchFriend]'); sp.wait_for_selector('#modal.on'); sp.click('[data-act=cfYes]'); time.sleep(.4)
+    sp.evaluate("document.getElementById('__swf').click()"); sp.wait_for_selector('#modal.on'); sp.click('[data-act=cfYes]'); time.sleep(.4)
     check('바꾸면 홈으로', view(sp) == 'home'); sp.goto(URL, wait_until='domcontentloaded'); sp.wait_for_selector('#bwj-intro', state='detached', timeout=8000); time.sleep(.5)
     check('바꾼 뒤 다시 열어도 자동 로그인 안 됨', view(sp) == 'home')
     # --- 반 삭제 → 바로가기 사라짐 ---

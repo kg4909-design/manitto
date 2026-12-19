@@ -5,7 +5,7 @@ async function dispatch(a, el) {
     case 'cfNo': { const r = window.__cf; closeModal(); r && r(false); return; }
     case 'closeModal': closeModal(); return;
     case 'logout': case 'home': if (SES && SES.role === 'teacher' && !SES.demo) forgetDevice(SES.classId); leave(); return;
-    case 'switchFriend': {
+    case 'switchFriend': {   // 화면 버튼은 없앴어요(한 기기 한 친구). 자동 시험이 이 동작을 써요.
       if (!await askConfirm('다른 친구로 바꿀까요?', '이 태블릿에 저장된 내 로그인이 지워져요. 다시 들어올 때는 반 코드·번호·비밀번호가 필요해요.', '바꾸기', true)) return;
       forgetDevice(SES && SES.classId); leave(); return;
     }

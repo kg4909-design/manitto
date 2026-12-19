@@ -54,7 +54,7 @@ const stopHolds = [];
 async function getStore(kind, ses) {
   if (kind === 'p2p') {
     const k = 'p2p:' + ses.classId;
-    if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, ses.cred || {});
+    if (!stores[k]) stores[k] = MNS.p2pClient(ses.classId, Object.assign({}, ses.cred || {}, { auto: true }));   // 저장된 정보로 다시 여는 경우
     return stores[k];
   }
   if (kind === 'cloud') throw new Error('클라우드 저장 방식은 더 이상 쓰지 않아요. 새 반을 만들어 주세요.');
@@ -168,9 +168,9 @@ function viewHTML() {
 function topBar() {
   const c = D.cls;
   const who = SES.role === 'teacher' ? '👩‍🏫 선생님' : (() => { const m = stuById(SES.studentId); return m ? '🧒 ' + m.number + '번 ' + esc(m.name) : '🧒 학생'; })();
-  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span>' + (SES.role === 'teacher' && c.net === 'p2p' ? '<span class="pill ' + (U.hostSt === 'ready' ? 'g' : 'y') + '">📡 ' + (U.hostSt === 'ready' ? Object.keys(U.online || {}).length + '명 연결' : '준비 중') + '</span>' : '') + '<span class="sp"></span><span class="sub">' + who + '</span>' +
+  return '<div class="top"><span class="logo">🧚 마니또</span><span class="pill t">' + esc(c.name) + '</span><span class="pill ' + (c.mode === 'lite' ? 'y' : 'b') + '">' + (c.mode === 'lite' ? '라이트' : '풀') + ' 모드</span><span class="pill">' + STATUS_NAME[c.status] + '</span>' + (SES.role === 'teacher' && c.net === 'p2p' ? '<span class="pill ' + (U.hostSt === 'ready' ? 'g' : 'y') + '">📡 ' + (U.hostSt === 'ready' ? '연결 준비됨 · ' + Object.keys(U.online || {}).length + '명 연결' : '준비 중…') + '</span>' : '') + '<span class="sp"></span><span class="sub">' + who + '</span>' +
     (SES.demo ? '<button class="btn sm" data-act="demoMenu">🎮 데모 메뉴</button>' : '') +
-    (SES.role === 'student' && !SES.demo ? '<button class="btn sm" data-act="switchFriend">🔄 다른 친구로 바꾸기</button>' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
+    (SES.role === 'student' && !SES.demo ? '' : '<button class="btn sm" data-act="logout">' + (SES.role === 'teacher' && c.settings && c.settings.pinLock ? '🔒 잠그고 나가기' : '나가기') + '</button>') + '</div>';
 }
 
 /* ---------- 입장/퇴장 ---------- */

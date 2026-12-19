@@ -14,6 +14,9 @@ def check(n, c, extra=''):
 def db(pg):
     d = pg.evaluate('JSON.parse(localStorage.getItem("manitto_db_v1"))'); c = list(d['classes'].values())[0]; return c
 def tabs(pg): return pg.inner_text('.tabs')
+def swfriend(pg):   # 화면 버튼은 없앴으므로, 시험은 같은 동작(로그인 지우기)을 직접 불러요
+    pg.evaluate("(()=>{const b=document.createElement('button');b.dataset.act='switchFriend';b.id='__swf';document.body.appendChild(b);b.click();})()")
+    pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); pg.evaluate("(document.getElementById('__swf')||{remove(){}}).remove()")
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     errs = []; ctx = br.new_context(viewport={'width': 1000, 'height': 1000}); pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -85,12 +88,12 @@ with sync_playwright() as p:
     pg.click('[data-act=sTab][data-t=rec]'); pg.click('[data-act=recSub][data-t=know]'); time.sleep(.3)
     check('다시 열어도 알아가기 내용이 채워져 있음', pg.input_value('#kn_birthday') == '3월 5일' and pg.input_value('#kn_s1') == '친절해요')
     # --- 학생 2: 남의 기록이 안 보임 ---
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     student(2); pg.click('[data-act=sTab][data-t=rec]'); time.sleep(.3); pg.click('[data-act=recSub][data-t=check]'); time.sleep(.3)
     check('학생 2: 내 오늘 체크는 0 (남의 기록이 섞이지 않음)', pg.locator('.stat b').first.inner_text().strip() == '0')
     pg.click('[data-act=recSub][data-t=obs]'); time.sleep(.3); check('학생 2: 남의 일지가 안 보임', '손을 들고 발표' not in pg.inner_text('#app'))
     pg.click('[data-act=recSub][data-t=know]'); time.sleep(.3); check('학생 2: 남의 알아가기가 안 보임', pg.input_value('#kn_birthday') == '')
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     # --- 교사: 기록 열람 ---
     pg.fill('#tCode', code); pg.fill('#tPin', '4321'); pg.click('[data-act=teacherLogin]'); time.sleep(.8)
     pg.click('[data-act=tab][data-t=record]'); time.sleep(.4)

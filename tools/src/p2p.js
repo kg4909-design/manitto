@@ -15,12 +15,19 @@
   function nn(t) { return String(t || '').normalize('NFC').replace(/\s+/g, '').toLowerCase(); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   var MSG_UNAVAIL = '선생님 컴퓨터를 찾지 못했어요. 반 코드가 맞는지, 선생님 컴퓨터에 마니또 화면이 켜져 있는지 확인해 주세요.';
+  /* 시간 초과는 어디서 멈췄는지에 따라 안내를 나눠요 (선생님이 학생에게 문구를 물어보면 원인을 알 수 있어요) */
+  var MSG_SLOW = {
+    signal: '인터넷 서버에 연결하지 못했어요. 학교 인터넷이 이 기능을 막고 있을 수 있어요. 선생님께 알려 주세요. (서버 연결 시간 초과)',
+    conn: '선생님 컴퓨터는 찾았지만 직접 연결이 되지 않아요. 학교 인터넷이 막고 있을 수 있어요. 선생님께 알려 주세요. (직접 연결 시간 초과)',
+    login: '선생님 컴퓨터가 답이 없어요. 잠시 뒤 다시 해 보세요. (답변 시간 초과)'
+  };
+  var MSG_RELEASED = '선생님이 이 태블릿의 연결을 풀었어요. 다시 들어오려면 반 코드·번호·이름을 넣어 주세요.';
 
   /* ================= 호스트 (선생님 컴퓨터) ================= */
   S.p2pHost = function (local, classId, cb) {
     cb = cb || {};
     var peer = null, recs = [], cache = null, stopped = false, status = 'connecting', unsub = null, pubT = 0, hb = 0, openT = 0;
-    var dupTries = 0, seen = {}, fails = {}, last = {};
+    var dupTries = 0, seen = {}, fails = {}, last = {}, binds = {}, bindT = 0;
     function setStatus(s) { if (status !== s) { status = s; if (cb.onStatus) cb.onStatus(s); } }
     function presence() { var o = {}; recs.forEach(function (r) { if (r.sid && r.conn.open) o[r.sid] = true; }); return o; }
     function notifyPresence() { if (cb.onPresence) cb.onPresence(presence()); }
@@ -61,8 +68,13 @@
       var bad = function (msg) { f.n = (Date.now() - f.t > 60000 ? 0 : f.n) + 1; f.t = Date.now(); fails[key] = f; return { ok: false, err: msg }; };
       var set = (st.cls && st.cls.settings) || {}, mode = set.loginMode || 'given';
       var no = parseInt(m.no, 10);
-      var s = st.students.filter(function (x) { return x.number === no && !x.isTeacher; })[0];
-      if (!s) return bad('번호를 찾을 수 없어요. 번호를 다시 확인해 주세요.');
+      var pupils = st.students.filter(function (x) { return !x.isTeacher; });
+      if (!pupils.length) return { ok: false, err: '이 반에는 아직 학생 명단이 없어요. 선생님께 알려 주세요.', retry: true };
+      var s = pupils.filter(function (x) { return x.number === no; })[0];
+      if (!s) {
+        var nums = pupils.map(function (x) { return x.number; }).sort(function (a, b) { return a - b; });
+        return bad('번호를 찾을 수 없어요. 이 반 번호는 ' + nums[0] + '번~' + nums[nums.length - 1] + '번이에요. 다시 확인해 주세요.');
+      }
       if (set.askName) {
         var n = nn(m.name);
         if (!n) return { ok: false, err: '이름도 적어 주세요.' };
@@ -72,8 +84,16 @@
       var pin = String(m.pin || ''), patch = null, usePin = '', created = false;
       if (mode === 'device') {
         if (!m.did) return { ok: false, err: '이 기기를 확인하지 못했어요. 새로고침 해 주세요.' };
+        /* 한 태블릿은 한 친구만: 이미 다른 번호로 쓰는 태블릿이면 막아요 (남의 번호로 들어가 마니또를 엿보는 것을 막기 위해) */
+        var other = st.students.filter(function (x) { return x.id !== s.id && x.deviceId === m.did; })[0];
+        if (other) return { ok: false, err: '이 태블릿은 이미 다른 번호로 쓰고 있어요. 바꾸려면 선생님께 말씀드려 주세요.' };
         if (s.deviceId && s.deviceId !== m.did) return { ok: false, err: '이 번호는 다른 기기에서 쓰고 있어요. 내 번호가 맞다면 선생님께 말씀드려 주세요.' };
-        if (!s.deviceId) patch = { id: s.id, deviceId: m.did };
+        if (!s.deviceId) {
+          /* 선생님이 풀어 준 번호를, 저장된 정보로 자동 재접속한 옛 태블릿이 슬쩍 다시 차지하지 못하게 해요 */
+          if (m.auto && !(binds[s.id] && Date.now() - binds[s.id] < 2500)) return { ok: false, err: MSG_RELEASED };
+          patch = { id: s.id, deviceId: m.did };
+        }
+        binds[s.id] = Date.now();
       } else if (mode === 'own') {
         if (!s.pin) {
           if (!/^\d{4}$/.test(pin)) return { ok: false, err: '처음 들어왔네요! 비밀번호로 쓸 숫자 4자리를 아래 칸에 적어 주세요. 다른 곳에서 쓰는 번호는 쓰지 마세요.' };
@@ -144,7 +164,7 @@
       if (m.t === 'pong') return;
       if (m.t === 'hello') {
         var r = login(rec, m); r.t = 'res'; r.id = m.id;
-        if (r.ok) { rec.sid = r.studentId; rec.sent = ''; }
+        if (r.ok) { rec.sid = r.studentId; rec.did = m.did || ''; rec.bound = !!rec.did && (((cache && cache.cls && cache.cls.settings) || {}).loginMode === 'device'); rec.sent = ''; }
         send(rec, r); notifyPresence(); if (r.ok) publishTo(rec);
         return;
       }
@@ -184,7 +204,22 @@
     }
     function publishAll() { clearTimeout(pubT); pubT = setTimeout(function () { recs.slice().forEach(publishTo); }, 120); }
 
-    unsub = local.subscribe(classId, function (st) { cache = st; publishAll(); });
+    /* 선생님이 「기기 풀기」를 누르면, 지금 연결돼 있던 그 태블릿에게 알려 로그인을 지우게 해요 */
+    function checkBinding() {
+      var set = (cache && cache.cls && cache.cls.settings) || {};
+      if (set.loginMode !== 'device') return;
+      recs.slice().forEach(function (r) {
+        if (!r.sid || !r.did) return;
+        var s = cache.students.filter(function (x) { return x.id === r.sid; })[0];
+        if (!s) return;   // 명단에서 지운 경우는 학생 화면이 따로 안내해요
+        if (s.deviceId === r.did) { r.bound = true; return; }
+        if (!r.bound) return;
+        var age = Date.now() - (binds[r.sid] || 0);
+        if (age < 2500) { clearTimeout(bindT); bindT = setTimeout(checkBinding, 2700 - age); return; }   // 방금 묶은 직후엔 저장이 반영되기를 기다려요
+        send(r, { t: 'kick', reason: MSG_RELEASED }); r.bound = false; r.sid = null; setTimeout(function () { try { r.conn.close(); } catch (e) {} }, 400);
+      });
+    }
+    unsub = local.subscribe(classId, function (st) { cache = st; checkBinding(); publishAll(); });
     hb = setInterval(function () {
       var now = Date.now();
       recs.slice().forEach(function (r) {
@@ -198,7 +233,7 @@
       online: presence,
       count: function () { return Object.keys(presence()).length; },
       stop: function () {
-        stopped = true; clearTimeout(openT); clearTimeout(pubT); clearInterval(hb); if (unsub) unsub();
+        stopped = true; clearTimeout(openT); clearTimeout(pubT); clearTimeout(bindT); clearInterval(hb); if (unsub) unsub();
         recs.slice().forEach(function (r) { send(r, { t: 'bye', reason: '선생님이 반을 닫았어요.' }); });
         try { peer && peer.destroy(); } catch (e) {} recs = [];
       }
@@ -208,7 +243,7 @@
   /* ================= 클라이언트 (학생 태블릿) ================= */
   S.p2pClient = function (classId, cred) {
     var peer = null, conn = null, cbs = [], loggedIn = false, closed = false, lastState = null, lastRx = 0;
-    var pend = {}, seq = 1, hbT = 0, reT = 0, tries = 0, attempting = null;
+    var pend = {}, seq = 1, hbT = 0, reT = 0, tries = 0, attempting = null, everIn = false;
     var api = { name: 'p2p', onStatus: null, onFail: null, status: 'connecting' };
     function setStatus(s) { if (api.status !== s) { api.status = s; if (api.onStatus) api.onStatus(s); } }
     function sendM(m) { try { if (conn && conn.open) { conn.send(m); return true; } } catch (e) {} return false; }
@@ -218,9 +253,9 @@
     /* 한 번 연결해서 로그인까지 */
     function attempt() {
       return new Promise(function (resolve) {
-        var done = false, hello = 'h' + (seq++);
+        var done = false, hello = 'h' + (seq++), stage = 'signal';
         var finish = function (r) { if (done) return; done = true; clearTimeout(to); resolve(r); };
-        var to = setTimeout(function () { cleanupPeer(); finish({ ok: false, err: MSG_UNAVAIL, retry: true }); }, LOGIN_TIMEOUT);
+        var to = setTimeout(function () { cleanupPeer(); finish({ ok: false, err: MSG_SLOW[stage], retry: true }); }, LOGIN_TIMEOUT);
         try { peer = new window.Peer(peerOpt()); } catch (e) { finish({ ok: false, err: '연결 기능을 시작하지 못했어요. 새로고침 해 주세요.', retry: true }); return; }
         var myPeer = peer;
         peer.on('error', function (e) {
@@ -229,16 +264,18 @@
           else if (!loggedIn || done) { if (!done) { cleanupPeer(); finish({ ok: false, err: '인터넷 연결을 확인해 주세요. (' + (e && e.type || '오류') + ')', retry: true }); } }
         });
         peer.on('open', function () {
+          stage = 'conn';
           conn = peer.connect(PREFIX + classId, { reliable: true, serialization: 'json' });
           var mine = conn;
           conn.on('open', function () {
-            sendM({ t: 'hello', id: hello, no: cred.no, name: cred.nm, pin: cred.pin, did: cred.did });
+            stage = 'login';
+            sendM({ t: 'hello', id: hello, no: cred.no, name: cred.nm, pin: cred.pin, did: cred.did, auto: !!(cred.auto || everIn) });
           });
           conn.on('data', function (m) {
             if (mine !== conn) return;
             lastRx = Date.now();
             if (m.t === 'res' && m.id === hello) {
-              if (m.ok) { loggedIn = true; tries = 0; setStatus('online'); finish(m); }
+              if (m.ok) { loggedIn = true; everIn = true; tries = 0; setStatus('online'); finish(m); }
               else { cleanupPeer(); finish(m); }
               return;
             }
@@ -253,6 +290,7 @@
       if (m.t === 'state') { lastState = m.s; cbs.slice().forEach(function (f) { f(lastState); }); return; }
       if (m.t === 'ping') { sendM({ t: 'pong' }); return; }
       if (m.t === 'bye') { onLost(); return; }
+      if (m.t === 'kick') { var kf = api.onFail; api.close(); if (kf) kf(m.reason || MSG_RELEASED, true); return; }
       if (m.t === 'res' && pend[m.id]) { var p = pend[m.id]; delete pend[m.id]; clearTimeout(p.t); if (m.ok) p.res(); else p.rej(new Error(m.err || '저장하지 못했어요.')); }
     }
     function onLost() {

@@ -14,6 +14,9 @@ def check(n, c, extra=''):
 def cls(pg): return list(pg.evaluate('JSON.parse(localStorage.getItem("manitto_db_v1"))')['classes'].values())[0]
 def cls2(pg, code): return pg.evaluate('JSON.parse(localStorage.getItem("manitto_db_v1"))')['classes'][code]
 def toast(pg): return pg.evaluate("(document.querySelector('#toast')||document.querySelector('.toast')||{}).innerText||''")
+def swfriend(pg):   # 화면 버튼은 없앴으므로, 시험은 같은 동작(로그인 지우기)을 직접 불러요
+    pg.evaluate("(()=>{const b=document.createElement('button');b.dataset.act='switchFriend';b.id='__swf';document.body.appendChild(b);b.click();})()")
+    pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); pg.evaluate("(document.getElementById('__swf')||{remove(){}}).remove()")
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
     errs = []
@@ -58,21 +61,21 @@ with sync_playwright() as p:
     pg.fill('#jNo', '99'); pg.fill('#jName', '아무개'); pg.click('[data-act=studentLogin]'); time.sleep(.5); check('없는 번호는 막힘', pg.locator('#jCode').count() == 1)
     pg.fill('#jNo', '1'); pg.fill('#jName', ' 가 나 '); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('이름 사이·앞뒤 공백은 무시하고 입장', '가나' in pg.inner_text('.top'))
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     pg.fill('#jCode', code); pg.fill('#jNo', '1'); pg.fill('#jName', '가나'); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('번호+이름으로 학생 화면 입장', '1번' in pg.inner_text('.top') and '가나' in pg.inner_text('.top'), pg.inner_text('#app')[:120])
     c = cls(pg); s1 = [s for s in c['students'].values() if s['number'] == 1][0]; check('번호 1이 이 기기를 점유', s1.get('deviceId', '').startswith('d'))
     # 다른 기기(새 컨텍스트=다른 저장소)는 로컬 저장소가 달라 시험 불가 → 같은 저장소에서 mn_did만 바꿔 흉내
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     pg.fill('#jCode', code); pg.fill('#jNo', '1'); pg.fill('#jName', '가나'); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('같은 기기로 다시 들어오면 그대로 입장', '가나' in pg.inner_text('.top'))
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     mydid = pg.evaluate("localStorage.getItem('mn_did')"); pg.evaluate("localStorage.setItem('mn_did','dOTHERDEVICE00000000')")
     pg.fill('#jCode', code); pg.fill('#jNo', '1'); pg.fill('#jName', '가나'); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('다른 기기가 같은 번호로 들어가려 하면 막힘', pg.locator('#jCode').count() == 1 and '다른 기기' in toast(pg), toast(pg))
     pg.fill('#jCode', code); pg.fill('#jNo', '2'); pg.fill('#jName', '나다'); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('다른 번호(2번)는 그 기기가 새로 차지하고 입장', '나다' in pg.inner_text('.top'))
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     # 선생님이 기기 풀기
     pg.evaluate(f"localStorage.setItem('mn_did','{mydid}')")
     pg.click('[data-act=openRoom]'); time.sleep(.6); pg.click('[data-act=tab][data-t=roster]'); time.sleep(.3)
@@ -83,7 +86,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('mn_did','dOTHERDEVICE00000000')")
     pg.fill('#jCode', code); pg.fill('#jNo', '1'); pg.fill('#jName', '가나'); pg.click('[data-act=studentLogin]'); time.sleep(.8)
     check('풀린 번호는 다른 기기가 새로 차지할 수 있음', '가나' in pg.inner_text('.top'))
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     # --- 교사: 설정에서 PIN 만들기 / 없애기 ---
     pg.click('[data-act=openRoom]'); time.sleep(.6); pg.click('[data-act=tab][data-t=settings]'); time.sleep(.3)
     check('설정: PIN 없는 반은 「열 때 PIN 묻기」가 비활성', pg.locator('#sLock').is_disabled())
@@ -109,11 +112,11 @@ with sync_playwright() as p:
     check('비밀번호를 만들며 입장', '가나' in pg.inner_text('.top'))
     c = cls2(pg, code2)
     check('만든 비밀번호가 학생 문서에 저장(교사가 볼 수 있음)', [s for s in c['students'].values() if s['number'] == 1][0]['pin'] == '2468')
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     pg.fill('#jCode', code2); pg.fill('#jNo', '1'); pg.fill('#jPin', '1111'); pg.click('[data-act=studentLogin]'); time.sleep(.6)
     check('틀린 비밀번호는 막힘', pg.locator('#jCode').count() == 1)
     pg.fill('#jPin', '2468'); pg.click('[data-act=studentLogin]'); time.sleep(.8); check('맞는 비밀번호로 입장', '가나' in pg.inner_text('.top'))
-    pg.click('[data-act=switchFriend]'); pg.wait_for_selector('#modal.on'); pg.click('[data-act=cfYes]'); time.sleep(.3)
+    swfriend(pg); time.sleep(.3)
     # 교사: 초기화
     pg.click(f'[data-act=openRoom][data-id="{code2}"]'); time.sleep(.6); pg.click('[data-act=tab][data-t=roster]'); time.sleep(.3)
     check('명단에 만든 비밀번호가 보임', '2468' in pg.inner_text('.tbl'))
