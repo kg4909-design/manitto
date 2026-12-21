@@ -15,7 +15,16 @@ function teacherView() {
 /* ---------- 선생님도 참여 ---------- */
 function teacherCardHTML() {
   const t = teacherRec(); if (!t) return '';
-  return `<div class="card"><h2>🧑‍🏫 ${esc(t.name)}도 마니또에 참여해요</h2>${t.targetStudentId ? holdCardHTML(t.targetStudentId, 't') : '<div class="info">매칭을 하면 여기에 선생님이 몰래 챙길 학생이 나와요.</div>'}</div>`;
+  return `<div class="card"><h2>🧑‍🏫 ${esc(t.name)}도 마니또에 참여해요</h2>${t.targetStudentId ? holdCardHTML(t.targetStudentId, 't') + teacherNoteHTML(t) : '<div class="info">매칭을 하면 여기에 선생님이 몰래 챙길 학생이 나와요.</div>'}</div>`;
+}
+
+
+function teacherNoteHTML(t) {
+  const sent = D.logs.filter(l => l.type === 'note' && l.fromStudentId === t.id).slice().reverse().slice(0, 5);
+  return `<div style="margin-top:12px"><h3 style="margin:0 0 4px">💌 몰래 쪽지 보내기</h3><div class="sub">선생님이 챙기는 친구에게 <b>이름 없이</b> 보내요. 받는 친구에게는 「이름 모를 천사」로 보이고, 확인 없이 바로 전달돼요.</div>
+    <textarea id="tnTx" class="inp" maxlength="100" data-keep placeholder="예: 오늘 발표할 때 목소리가 정말 멋졌어!"></textarea>
+    <button class="btn pri" style="margin-top:8px" data-act="teacherNote">💌 몰래 보내기</button>
+    ${sent.length ? '<div class="sub" style="margin-top:8px">보낸 쪽지</div>' + sent.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span><br>${esc(l.content)}</div>`).join('') : ''}</div>`;
 }
 
 /* ---------- 현황 ---------- */
@@ -274,6 +283,14 @@ async function teacherAction(a, el) {
       const patch = { status: s };
       if (s === 'active' && !D.cls.activatedAt) patch.activatedAt = Date.now();
       await store.setClass(cid, patch); toast('「' + STATUS_NAME[s] + '」 단계로 바꿨어요.', 'good'); break;
+    }
+    case 'teacherNote': {
+      const t = teacherRec(), tx = $('#tnTx'); if (!t || !t.targetStudentId || !tx) return;
+      const m = tx.value.trim();
+      if (charLen(m) < 2) return toast('쪽지를 조금 더 써 주세요.', 'bad');
+      if (D.logs.filter(l => l.type === 'note' && l.fromStudentId === t.id && l.createdAt >= todayStart()).length >= 10) return toast('오늘은 쪽지를 충분히 보냈어요. 내일 또 보내요.', 'bad');
+      await store.putLog(cid, { id: MNS.uid(), type: 'note', fromStudentId: t.id, toStudentId: t.targetStudentId, content: m, isApproved: true, createdAt: Date.now() });
+      tx.value = ''; toast('몰래 보냈어요 💌', 'good'); render(true); break;
     }
     case 'nudge': {
       await store.putLog(cid, { id: MNS.uid(), type: 'nudge', fromStudentId: 'teacher', toStudentId: id, content: '오늘 작은 미션 하나만 도전해 볼까?', isApproved: true, createdAt: Date.now() });
