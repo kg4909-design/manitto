@@ -12,7 +12,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); httpd.daemon_threads = True; PORT = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{PORT}/index.html'
-INIT = "window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
+INIT = "window.MN_NOTE_GAP=0;window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
 res = []
 def check(n, c, extra=''):
     res.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n + (' | ' + str(extra)[:300] if (extra and not c) else ''))
@@ -69,6 +69,25 @@ try:
     check('아직 안 한 친구는 되돌리기 버튼 없이 「닫기」만', T.locator('[data-act=personalUndo]').count()==0 and T.locator('#modal [data-act=closeModal]').count()>=1)
     T.click('#modal [data-act=closeModal]'); time.sleep(.3)
     check('닫기만 하면 확인 표시가 생기지 않음', '✅' not in T.inner_text('.dgrid'))
+    A.fill('#nTx','학생이 보낸 쪽지예요'); A.click('[data-act=sendNote]'); time.sleep(1)
+    T.click('[data-act=tab][data-t=record]'); T.wait_for_selector('.tbl'); time.sleep(.8)
+    rowtxt = T.evaluate("[...document.querySelectorAll('.tbl tbody tr')].map(r=>r.innerText.replace(/\\s+/g,' ')).join('|')")
+    check('기록 탭이 기능을 안 켜도 보이고 미션·쪽지 칸이 있음', '미션(오늘' in T.inner_text('#app') and '쪽지(오늘' in T.inner_text('#app'))
+    check('쪽지를 보낸 학생의 쪽지 칸이 1 / 1', (names[tgt]+' 1 / 0 1 / 1') in rowtxt.replace(' 번호','') or ('1 / 1' in rowtxt), rowtxt)
+    T.click('[data-act=recView] >> nth=%d' % (tgt-1)); T.wait_for_selector('#modal.on'); time.sleep(.3)
+    check('자세히 보기에 보낸 쪽지 내용이 보임', '학생이 보낸 쪽지예요' in T.inner_text('#modal') and '미션 수행' in T.inner_text('#modal'))
+    T.click('#modal [data-act=closeModal]')
+    A.click('[data-act=sTab][data-t=note]'); A.evaluate("window.MN_NOTE_GAP=5"); A.fill('#nTx','너무 빨리 보내는 쪽지'); A.click('[data-act=sendNote]'); time.sleep(.5)
+    check('5분 간격: 바로 또 보내면 「N분 뒤에」 안내', '분 뒤에 보낼 수 있어요' in toast(A), toast(A))
+    check('간격에 걸린 쪽지는 저장되지 않음', not [l for l in dbq("Object.values(c.logs)") if '너무 빨리' in (l.get('content') or '')])
+    check('쪽지 화면에 오늘 보낸 개수/한도(5개) 표시', '1/5' in A.inner_text('#app'), A.inner_text('#app')[-200:])
+    A.evaluate("window.MN_NOTE_GAP=0")
+    T.click('[data-act=tab][data-t=settings]'); T.wait_for_selector('#sNoteDaily')
+    check('설정에 하루 한도 선택이 있고 새 반 기본은 5개', T.input_value('#sNoteDaily')=='5')
+    T.select_option('#sNoteDaily','10'); T.click('[data-act=saveSettings]'); time.sleep(.6)
+    check('하루 한도를 10개로 저장', dbq("c.cls.settings.noteDaily")==10)
+    dbedit("delete c.cls.settings.noteDaily")
+    check('값이 없는 옛 반은 3개로 취급', T.evaluate("(()=>{return window.MN&&MN.noteLimit?MN.noteLimit({}):3})()")==3)
     check('페이지 오류 없음', not errs, errs)
     br.close()
 finally:

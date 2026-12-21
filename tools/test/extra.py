@@ -5,7 +5,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if not os.path.exists('/tmp/pj/node_modules/peer'):
     os.makedirs('/tmp/pj', exist_ok=True); subprocess.run('cd /tmp/pj && npm init -y >/dev/null 2>&1; npm i peer@1.0.2 >/dev/null 2>&1', shell=True)
 PS = subprocess.Popen(['node', 'tools/test/peer/server.js'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT); time.sleep(1.2)
-INIT = "window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
+INIT = "window.MN_NOTE_GAP=0;window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.click('[data-act=runMatching]'); pg.wait_for_function("Object.values(Object.values(JSON.parse(localStorage.getItem('manitto_db_v1')).classes)[0].students).some(s=>s.targetStudentId)", timeout=15000); time.sleep(.5)
     pg.click('[data-act=tab][data-t=dash]'); pg.click('[data-act=setStatus][data-s=active]'); time.sleep(.5)
     # --- 스위치: 기본은 꺼짐 ---
-    check('기본: 교사 「📒 기록」 탭 없음', '기록' not in tabs(pg))
+    check('기본: 교사 「📒 기록」 탭 있음(미션·쪽지 성실도)', '기록' in tabs(pg))
     check('기본: 현황에 진행표 카드 없음', '오늘의 진행' not in pg.inner_text('#app'))
     pg.click('[data-act=tab][data-t=settings]'); check('설정에 기능 스위치 4개', pg.locator('#fCheck, #fObs, #fKnow, #fGuide').count() == 4 and not pg.locator('#fCheck').is_checked())
     pg.click('[data-act=preset4]'); time.sleep(.5)
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     st = pg.evaluate("(()=>{const c=Object.values(JSON.parse(localStorage.getItem('manitto_db_v1')).classes)[0];return c.logs})()")
     # 스위치 끄면 탭이 사라지고 데이터는 남음
     pg.click('[data-act=tab][data-t=settings]'); pg.locator('#fCheck').uncheck(); pg.locator('#fObs').uncheck(); pg.locator('#fKnow').uncheck(); pg.locator('#fGuide').uncheck(); time.sleep(.6)
-    check('모두 끄면 교사 「📒 기록」 탭 사라짐', '기록' not in tabs(pg))
+    check('모두 꺼도 교사 「📒 기록」 탭은 유지(미션·쪽지)', '기록' in tabs(pg))
     check('끄면 진행표도 사라짐', '오늘의 진행' not in (pg.click('[data-act=tab][data-t=dash]') or pg.inner_text('#app')))
     check('끄더라도 학생 기록은 보관됨', len([v for v in db(pg)['logs'].values() if v['type'] in ('check', 'obs', 'know')]) >= 3)
     pg.click('[data-act=logout]'); time.sleep(.3); student(1)

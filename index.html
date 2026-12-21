@@ -3087,6 +3087,8 @@ var qrcode = function() {
     if (/[ㅅㅂㅈㅗㅁㅇ]{3,}/.test(t)) return '자음';
     return '';
   };
+  L.NOTE_GAP_MIN = 5;   /* 쪽지를 보낸 뒤 다음 쪽지까지 기다리는 분 */
+  L.noteLimit = function (set) { var n = +(set || {}).noteDaily; return n === 5 || n === 10 ? n : 3; };   /* 하루 쪽지 한도(값이 없는 옛 반은 3) */
   L.noteMode = function (set) { set = set || {}; return set.noteMode || (set.requireApproval ? 'all' : 'none'); };
   L.noteApproved = function (text, set) { var m = L.noteMode(set); return m === 'none' ? true : m === 'all' ? false : !L.noteFlag(text); };
   L.DEFAULT_WORDS = ['바보', '멍청', '멍청이', '죽어', '죽여', '꺼져', '못생', '뚱뚱', '찐따', '왕따', '싫어', '시발', '씨발', '병신', '개새', '좆', '존나', '지랄', '미친', '새끼', '쓰레기', '닥쳐'];
@@ -4110,7 +4112,7 @@ async function doCreateClass() {
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
   const rc = pin ? '' : newRecovery();
   const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, net, keepDays: net ? (+$('#cKeep').value || 30) : 0, lastActiveAt: Date.now(), teacherPinHash: pin ? await hashPin(code, pin) : '', recoveryHash: rc ? await hashPin(code, normRc(rc)) : '', dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, noteMode: 'flagged', yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, noteMode: 'flagged', noteDaily: 5, yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });
@@ -4181,9 +4183,9 @@ function pendingNotes() { return D.logs.filter(l => l.type === 'note' && l.isApp
 
 function teacherView() {
   const pn = pendingNotes().length;
-  const tabs = (anyRec() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
+  const tabs = (!isLite() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
   const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>${tourBtn()}`;
-  if (U.tab === 'record' && !anyRec()) U.tab = 'dash';
+  if (U.tab === 'record' && isLite()) U.tab = 'dash';
   const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings, record: tRecord }[U.tab]();
   return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${eye}</div>${U.reveal ? '<div class="warn">⚠ 지금 마니또 정보가 화면에 보여요. TV·빔프로젝터에 화면을 띄운 중이면 「비밀 가리기」를 눌러 주세요.</div>' : ''}${body}`;
 }
@@ -4361,6 +4363,7 @@ function tMission() {
     <div class="chips" style="margin:8px 0">${MN.STICKERS.map((s, i) => `<button class="chip ${U.stk === i ? 'on' : ''}" data-act="pickSticker" data-i="${i}">${esc(s)}</button>`).join('')}</div>
     <button class="btn pri" data-act="addSticker">⭐ 스티커 붙이기</button>` : '<div class="sub" style="margin-top:6px">매칭이 끝나면 쓸 수 있어요.</div>'}</div>
   ${isLite() ? '' : `<div class="card"><h2>✉ 익명 쪽지 ${{ all: '<span class="pill y">모두 확인 후 전달</span>', flagged: '<span class="pill b">의심 쪽지만 확인</span>', none: '<span class="pill g">자동 전달</span>' }[MN.noteMode(c.settings)]}</h2>
+    ${pend.filter(n => !MN.noteFlag(n.content)).length >= 2 ? `<div class="row" style="margin-bottom:6px"><button class="btn sm teal" data-act="approveClean">✔ 문제 없는 쪽지 ${pend.filter(n => !MN.noteFlag(n.content)).length}개 한꺼번에 전달</button><span class="sub">확인 필요 표시가 붙은 쪽지는 빼고 전달해요.</span></div>` : ''}
     ${pend.length ? pend.map(n => `<div class="note"><div class="sub">${secret(n.fromStudentId)} → ${secret(n.toStudentId)} · ${ago(n.createdAt)}${MN.noteFlag(n.content) ? ` <span class="pill y">확인 필요: ${esc(MN.noteFlag(n.content))}</span>` : ''}</div>${esc(n.content)}<div class="row" style="margin-top:6px"><button class="btn sm teal" data-act="approveNote" data-id="${n.id}">✔ 전달</button><button class="btn sm danger" data-act="rejectNote" data-id="${n.id}">✖ 삭제</button></div></div>`).join('') : '<div class="sub">승인을 기다리는 쪽지가 없어요.</div>'}</div>`}
   <div class="card"><h2>🕘 최근 활동 기록</h2>${recent.length ? recent.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)} · ${secret(l.fromStudentId)} → ${secret(l.toStudentId)}</span><br>${l.type === 'mission' ? '🎯 ' + esc(l.missionTitle || '') + (l.content ? ' — ' + esc(l.content) : '') : '✉ ' + esc(l.content) + (l.isApproved ? '' : ' (승인 대기)')}</div>`).join('') : '<div class="sub">아직 기록이 없어요.</div>'}</div>`;
 }
@@ -4397,6 +4400,7 @@ function tSettings() {
     <div class="row"><label class="f grow">🟡 노랑 시작 (며칠째 활동 없음)<input id="sY" class="inp" type="number" min="1" max="14" value="${st.yellowDays}" data-keep></label><label class="f grow">🔴 빨강 시작 (며칠째 무응답)<input id="sR" class="inp" type="number" min="2" max="30" value="${st.redDays}" data-keep></label></div></div>
   <div class="card"><h2>✉ 익명 쪽지 안전장치</h2>
     <label class="chk"><input type="checkbox" id="sFilter" ${st.filterOn !== false ? 'checked' : ''} data-keep> 금칙어 필터 (나쁜 말이 있으면 보내지 못해요)</label>
+    <label class="f" for="sNoteDaily">학생 쪽지 하루 한도 <span class="sub">(보낸 뒤 ${MN.NOTE_GAP_MIN}분 지나야 다음 쪽지를 보낼 수 있어요)</span></label><select id="sNoteDaily" class="inp" data-keep>${[3, 5, 10].map(n => `<option value="${n}" ${MN.noteLimit(st) === n ? 'selected' : ''}>${n}개</option>`).join('')}</select>
     <label class="f">쪽지 전달 방식</label>
     <label class="chk"><input type="radio" name="sNoteMode" value="flagged" ${MN.noteMode(st) === 'flagged' ? 'checked' : ''}> <span><b>조심할 말만 선생님이 확인</b> <span class="sub">(추천 · 나머지는 바로 전달돼요)</span></span></label>
     <label class="chk"><input type="radio" name="sNoteMode" value="all" ${MN.noteMode(st) === 'all' ? 'checked' : ''}> <span><b>모든 쪽지를 확인한 뒤 전달</b></span></label>
@@ -4435,7 +4439,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, noteMode: ($('input[name=sNoteMode]:checked') || {}).value || 'flagged', requireApproval: (($('input[name=sNoteMode]:checked') || {}).value === 'all'), filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift').checked } } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, noteDaily: +$('#sNoteDaily').value || 3, noteMode: ($('input[name=sNoteMode]:checked') || {}).value || 'flagged', requireApproval: (($('input[name=sNoteMode]:checked') || {}).value === 'all'), filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 
@@ -4599,6 +4603,13 @@ async function teacherAction(a, el) {
       const g = stuById($('#stG').value);
       await store.putLog(cid, { id: MNS.uid(), type: 'mission', by: 'teacher', fromStudentId: g.id, toStudentId: g.targetStudentId, missionTitle: '👀 선생님이 본 장면: ' + MN.STICKERS[U.stk], content: '', isApproved: true, createdAt: Date.now() });
       toast('⭐ 스티커를 붙였어요.', 'good'); break;
+    }
+    case 'approveClean': {
+      const cl = pendingNotes().filter(n => !MN.noteFlag(n.content));
+      if (!cl.length) return;
+      if (!await askConfirm('한꺼번에 전달할까요?', '확인 필요 표시가 없는 쪽지 <b>' + cl.length + '개</b>를 받는 친구에게 전달해요. 내용을 아직 못 읽어 봤다면 먼저 읽어 보세요.', '전달')) return;
+      for (const n of cl) await store.patchLog(cid, n.id, { isApproved: true });
+      toast(cl.length + '개를 전달했어요.', 'good'); break;
     }
     case 'approveNote': await store.patchLog(cid, id, { isApproved: true }); toast('전달했어요.', 'good'); break;
     case 'rejectNote': await store.delLog(cid, id); toast('삭제했어요.', 'good'); break;
@@ -4771,7 +4782,7 @@ function sNote(me) {
   const send = !canAct() ? '<div class="info">지금은 쪽지를 보낼 수 없어요.</div>' : !me.targetStudentId ? '<div class="warn">마니또 대상이 아직 없어요.</div>' :
     `<div class="sub">내가 챙기는 친구에게 <b>이름 없이</b> 응원 쪽지를 보내요.${{ all: ' (선생님이 먼저 확인한 뒤 전달돼요)', flagged: ' (조심해야 할 말이 있으면 선생님이 먼저 확인해요)', none: '' }[MN.noteMode(c.settings)]}</div>
     <textarea id="nTx" class="inp" maxlength="100" data-keep placeholder="예: 오늘 발표 정말 멋졌어!"></textarea><div class="sub">누가 썼는지 알 수 있는 말(내 이름 등)은 쓰지 마세요. 나쁜 말은 보낼 수 없어요.</div>
-    <button class="btn pri" style="margin-top:8px" data-act="sendNote">💌 몰래 보내기</button>${waiting ? `<div class="sub" style="margin-top:6px">선생님 확인을 기다리는 쪽지 ${waiting}개</div>` : ''}`;
+    <button class="btn pri" style="margin-top:8px" data-act="sendNote">💌 몰래 보내기</button><div class="sub" style="margin-top:6px">오늘 ${sent.filter(l => l.createdAt >= todayStart()).length}/${MN.noteLimit(c.settings)}개 보냈어요. 쪽지는 ${MN.NOTE_GAP_MIN}분 간격으로 보낼 수 있어요.</div>${waiting ? `<div class="sub" style="margin-top:6px">선생님 확인을 기다리는 쪽지 ${waiting}개</div>` : ''}`;
   return `<div class="card"><h2>💌 익명 쪽지 보내기</h2>${send}</div>
   <div class="card"><h2>📬 내가 받은 쪽지</h2>${got.length ? got.map(n => `<div class="note"><div class="sub">🧚 이름 모를 천사 · ${dt(n.createdAt)}</div>${esc(n.content)}</div>`).join('') : '<div class="sub">아직 도착한 쪽지가 없어요. 천사가 곧 올지도 몰라요!</div>'}</div>`;
 }
@@ -4836,7 +4847,10 @@ async function studentAction(a, el) {
       const t = $('#nTx').value.trim(), s = D.cls.settings;
       if (charLen(t) < 2) return toast('쪽지를 조금 더 써 주세요.', 'bad');
       if (s.filterOn !== false) { const bad = MN.badWord(t, String(s.filterWords || '').split(',').map(x => x.trim()).filter(Boolean)); if (bad) return toast('쪽지에 쓸 수 없는 말이 있어요. 따뜻한 말로 바꿔 볼까요?', 'bad'); }
-      if (todayCount(l => l.type === 'note' && l.fromStudentId === me.id) >= 3) return toast('쪽지는 하루 3번까지 보낼 수 있어요.', 'bad');
+      const lim = MN.noteLimit(s);
+      if (todayCount(l => l.type === 'note' && l.fromStudentId === me.id) >= lim) return toast('쪽지는 하루 ' + lim + '번까지 보낼 수 있어요.', 'bad');
+      const lastN = D.logs.filter(l => l.type === 'note' && l.fromStudentId === me.id).reduce((m, l) => Math.max(m, l.createdAt), 0), waitMs = lastN + (window.MN_NOTE_GAP != null ? window.MN_NOTE_GAP : MN.NOTE_GAP_MIN) * 60000 - Date.now();   // MN_NOTE_GAP은 자동 시험 전용
+      if (waitMs > 0) return toast('다음 쪽지는 ' + Math.ceil(waitMs / 60000) + '분 뒤에 보낼 수 있어요. 천천히 정성껏 써 봐요.', 'bad');
       await store.putLog(cid, { id: MNS.uid(), type: 'note', fromStudentId: me.id, toStudentId: me.targetStudentId, content: t, isApproved: MN.noteApproved(t, s), createdAt: Date.now() });
       $('#nTx').value = ''; toast(MN.noteApproved(t, s) ? '몰래 보냈어요 💌' : '선생님이 확인한 뒤 전달돼요 💌', 'good'); render(true); break;
     }
@@ -4942,22 +4956,27 @@ function tRecord() {
   const rows = sts.map(s => {
     const mineCk = dayDocs.filter(l => l.fromStudentId === s.id), todayCk = mineCk.filter(l => l.createdAt >= t0).reduce((n, l) => n + MN.checkSum(l), 0), totCk = mineCk.reduce((n, l) => n + MN.checkSum(l), 0);
     const ob = D.logs.filter(l => l.type === 'obs' && l.fromStudentId === s.id).length, kn = MN.knowFilled(D.logs.find(l => l.id === knId(s.id)));
+    const mis = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id), nts = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id);
+    const misT = mis.filter(l => l.createdAt >= t0).length, ntsT = nts.filter(l => l.createdAt >= t0).length;
     const cell = (v, show) => show ? (v ? `<b>${v}</b>` : '<span class="sub">-</span>') : '<span class="sub">꺼짐</span>';
-    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
+    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
   }).join('');
   const did = f => sts.filter(f).length;
   const stat = (n, txt) => `<div class="stat"><b>${n}</b>${txt}</div>`;
   const ckToday = s => dayDocs.some(l => l.fromStudentId === s.id && l.createdAt >= t0 && MN.checkSum(l) > 0);
   return `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
-    <div class="sub">학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
-    <div class="stats" style="margin-top:8px">${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
-    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
+    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
+    <div class="stats" style="margin-top:8px">${stat(did(s => D.logs.some(l => l.type === 'mission' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 미션한 학생')}${stat(did(s => D.logs.some(l => l.type === 'note' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 쪽지 보낸 학생')}${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
+    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>미션(오늘 / 누적)</th><th>쪽지(오늘 / 누적)</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
 }
 
 function recDetailHTML(s) {
   const cks = D.logs.filter(l => l.type === 'check' && l.fromStudentId === s.id);
   const target = s.targetStudentId ? esc(nameOf(s.targetStudentId)) : '-';
   let h = `<h3>${esc(s.name)} 학생의 기록</h3><div class="sub">마니또 대상: ${U.reveal ? target : '<span class="blur">●●●</span>'} (상단 「비밀 보기」를 켜면 보여요)</div>`;
+  const ms = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id).slice().reverse(), ns = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id).slice().reverse();
+  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span> ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
   if (feat('check')) {
     h += '<h3>✅ 체크리스트 (누적)</h3>' + (cks.length ? '<div class="scroll" style="max-height:200px"><table class="tbl"><tbody>' + MN.CHECKS.map(c => `<tr><td>${c.icon} ${esc(c.label)}</td><td><b>${cks.reduce((n, l) => n + MN.checkCount(l, c.id), 0)}</b>번</td></tr>`).join('') + '</tbody></table></div>' : '<div class="sub">아직 없어요.</div>');
   }

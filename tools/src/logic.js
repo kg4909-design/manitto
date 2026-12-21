@@ -364,6 +364,8 @@
     if (/[ㅅㅂㅈㅗㅁㅇ]{3,}/.test(t)) return '자음';
     return '';
   };
+  L.NOTE_GAP_MIN = 5;   /* 쪽지를 보낸 뒤 다음 쪽지까지 기다리는 분 */
+  L.noteLimit = function (set) { var n = +(set || {}).noteDaily; return n === 5 || n === 10 ? n : 3; };   /* 하루 쪽지 한도(값이 없는 옛 반은 3) */
   L.noteMode = function (set) { set = set || {}; return set.noteMode || (set.requireApproval ? 'all' : 'none'); };
   L.noteApproved = function (text, set) { var m = L.noteMode(set); return m === 'none' ? true : m === 'all' ? false : !L.noteFlag(text); };
   L.DEFAULT_WORDS = ['바보', '멍청', '멍청이', '죽어', '죽여', '꺼져', '못생', '뚱뚱', '찐따', '왕따', '싫어', '시발', '씨발', '병신', '개새', '좆', '존나', '지랄', '미친', '새끼', '쓰레기', '닥쳐'];

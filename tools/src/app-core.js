@@ -396,7 +396,7 @@ async function doCreateClass() {
   catch (e) { return toast('저장소에 연결하지 못했어요: ' + (e.code || e.message), 'bad'); }
   const rc = pin ? '' : newRecovery();
   const cls = { id: code, name, mode, joinCode: code, status: 'setup', createdAt: Date.now(), activatedAt: null, net, keepDays: net ? (+$('#cKeep').value || 30) : 0, lastActiveAt: Date.now(), teacherPinHash: pin ? await hashPin(code, pin) : '', recoveryHash: rc ? await hashPin(code, normRc(rc)) : '', dailyMission: null,
-    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, noteMode: 'flagged', yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
+    settings: { filterOn: true, filterWords: MN.DEFAULT_WORDS.join(','), requireApproval: false, noteMode: 'flagged', noteDaily: 5, yellowDays: 2, redDays: 3, pinLock: !!(pin && $('#cLock') && $('#cLock').checked), loginMode: ($('input[name=cLogin]:checked') || {}).value || 'device', askName: !$('#cAskName') || $('#cAskName').checked } };
   try { await st.createClass(cls, []); } catch (e) { return toast('반을 만들지 못했어요: ' + (e.code || e.message), 'bad'); }
   U.creating = false; U.tab = 'roster';
   await enterClass({ role: 'teacher', classId: code, store: kind });

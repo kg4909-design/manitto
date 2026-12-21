@@ -11,7 +11,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), H); httpd.daemon_threads = True; PORT = httpd.server_address[1]
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{PORT}/index.html'
-INIT = "window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
+INIT = "window.MN_NOTE_GAP=0;window.MN_PEER_OPT={host:'127.0.0.1',port:9000,path:'/',secure:false};"
 res = []
 def check(n, c, extra=''):
     res.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n + (' | ' + str(extra)[:300] if (extra and not c) else ''))

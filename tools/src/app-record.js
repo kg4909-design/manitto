@@ -65,22 +65,27 @@ function tRecord() {
   const rows = sts.map(s => {
     const mineCk = dayDocs.filter(l => l.fromStudentId === s.id), todayCk = mineCk.filter(l => l.createdAt >= t0).reduce((n, l) => n + MN.checkSum(l), 0), totCk = mineCk.reduce((n, l) => n + MN.checkSum(l), 0);
     const ob = D.logs.filter(l => l.type === 'obs' && l.fromStudentId === s.id).length, kn = MN.knowFilled(D.logs.find(l => l.id === knId(s.id)));
+    const mis = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id), nts = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id);
+    const misT = mis.filter(l => l.createdAt >= t0).length, ntsT = nts.filter(l => l.createdAt >= t0).length;
     const cell = (v, show) => show ? (v ? `<b>${v}</b>` : '<span class="sub">-</span>') : '<span class="sub">꺼짐</span>';
-    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
+    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
   }).join('');
   const did = f => sts.filter(f).length;
   const stat = (n, txt) => `<div class="stat"><b>${n}</b>${txt}</div>`;
   const ckToday = s => dayDocs.some(l => l.fromStudentId === s.id && l.createdAt >= t0 && MN.checkSum(l) > 0);
   return `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
-    <div class="sub">학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
-    <div class="stats" style="margin-top:8px">${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
-    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
+    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
+    <div class="stats" style="margin-top:8px">${stat(did(s => D.logs.some(l => l.type === 'mission' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 미션한 학생')}${stat(did(s => D.logs.some(l => l.type === 'note' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 쪽지 보낸 학생')}${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
+    ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>미션(오늘 / 누적)</th><th>쪽지(오늘 / 누적)</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
 }
 
 function recDetailHTML(s) {
   const cks = D.logs.filter(l => l.type === 'check' && l.fromStudentId === s.id);
   const target = s.targetStudentId ? esc(nameOf(s.targetStudentId)) : '-';
   let h = `<h3>${esc(s.name)} 학생의 기록</h3><div class="sub">마니또 대상: ${U.reveal ? target : '<span class="blur">●●●</span>'} (상단 「비밀 보기」를 켜면 보여요)</div>`;
+  const ms = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id).slice().reverse(), ns = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id).slice().reverse();
+  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span> ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
   if (feat('check')) {
     h += '<h3>✅ 체크리스트 (누적)</h3>' + (cks.length ? '<div class="scroll" style="max-height:200px"><table class="tbl"><tbody>' + MN.CHECKS.map(c => `<tr><td>${c.icon} ${esc(c.label)}</td><td><b>${cks.reduce((n, l) => n + MN.checkCount(l, c.id), 0)}</b>번</td></tr>`).join('') + '</tbody></table></div>' : '<div class="sub">아직 없어요.</div>');
   }

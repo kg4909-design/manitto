@@ -121,7 +121,7 @@ function sNote(me) {
   const send = !canAct() ? '<div class="info">지금은 쪽지를 보낼 수 없어요.</div>' : !me.targetStudentId ? '<div class="warn">마니또 대상이 아직 없어요.</div>' :
     `<div class="sub">내가 챙기는 친구에게 <b>이름 없이</b> 응원 쪽지를 보내요.${{ all: ' (선생님이 먼저 확인한 뒤 전달돼요)', flagged: ' (조심해야 할 말이 있으면 선생님이 먼저 확인해요)', none: '' }[MN.noteMode(c.settings)]}</div>
     <textarea id="nTx" class="inp" maxlength="100" data-keep placeholder="예: 오늘 발표 정말 멋졌어!"></textarea><div class="sub">누가 썼는지 알 수 있는 말(내 이름 등)은 쓰지 마세요. 나쁜 말은 보낼 수 없어요.</div>
-    <button class="btn pri" style="margin-top:8px" data-act="sendNote">💌 몰래 보내기</button>${waiting ? `<div class="sub" style="margin-top:6px">선생님 확인을 기다리는 쪽지 ${waiting}개</div>` : ''}`;
+    <button class="btn pri" style="margin-top:8px" data-act="sendNote">💌 몰래 보내기</button><div class="sub" style="margin-top:6px">오늘 ${sent.filter(l => l.createdAt >= todayStart()).length}/${MN.noteLimit(c.settings)}개 보냈어요. 쪽지는 ${MN.NOTE_GAP_MIN}분 간격으로 보낼 수 있어요.</div>${waiting ? `<div class="sub" style="margin-top:6px">선생님 확인을 기다리는 쪽지 ${waiting}개</div>` : ''}`;
   return `<div class="card"><h2>💌 익명 쪽지 보내기</h2>${send}</div>
   <div class="card"><h2>📬 내가 받은 쪽지</h2>${got.length ? got.map(n => `<div class="note"><div class="sub">🧚 이름 모를 천사 · ${dt(n.createdAt)}</div>${esc(n.content)}</div>`).join('') : '<div class="sub">아직 도착한 쪽지가 없어요. 천사가 곧 올지도 몰라요!</div>'}</div>`;
 }
@@ -186,7 +186,10 @@ async function studentAction(a, el) {
       const t = $('#nTx').value.trim(), s = D.cls.settings;
       if (charLen(t) < 2) return toast('쪽지를 조금 더 써 주세요.', 'bad');
       if (s.filterOn !== false) { const bad = MN.badWord(t, String(s.filterWords || '').split(',').map(x => x.trim()).filter(Boolean)); if (bad) return toast('쪽지에 쓸 수 없는 말이 있어요. 따뜻한 말로 바꿔 볼까요?', 'bad'); }
-      if (todayCount(l => l.type === 'note' && l.fromStudentId === me.id) >= 3) return toast('쪽지는 하루 3번까지 보낼 수 있어요.', 'bad');
+      const lim = MN.noteLimit(s);
+      if (todayCount(l => l.type === 'note' && l.fromStudentId === me.id) >= lim) return toast('쪽지는 하루 ' + lim + '번까지 보낼 수 있어요.', 'bad');
+      const lastN = D.logs.filter(l => l.type === 'note' && l.fromStudentId === me.id).reduce((m, l) => Math.max(m, l.createdAt), 0), waitMs = lastN + (window.MN_NOTE_GAP != null ? window.MN_NOTE_GAP : MN.NOTE_GAP_MIN) * 60000 - Date.now();   // MN_NOTE_GAP은 자동 시험 전용
+      if (waitMs > 0) return toast('다음 쪽지는 ' + Math.ceil(waitMs / 60000) + '분 뒤에 보낼 수 있어요. 천천히 정성껏 써 봐요.', 'bad');
       await store.putLog(cid, { id: MNS.uid(), type: 'note', fromStudentId: me.id, toStudentId: me.targetStudentId, content: t, isApproved: MN.noteApproved(t, s), createdAt: Date.now() });
       $('#nTx').value = ''; toast(MN.noteApproved(t, s) ? '몰래 보냈어요 💌' : '선생님이 확인한 뒤 전달돼요 💌', 'good'); render(true); break;
     }

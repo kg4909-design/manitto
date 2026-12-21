@@ -5,9 +5,9 @@ function pendingNotes() { return D.logs.filter(l => l.type === 'note' && l.isApp
 
 function teacherView() {
   const pn = pendingNotes().length;
-  const tabs = (anyRec() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
+  const tabs = (!isLite() ? TTABS.slice(0, 4).concat([['record', '📒 기록']], TTABS.slice(4)) : TTABS).map(t => `<button class="tab ${U.tab === t[0] ? 'on' : ''}" data-act="tab" data-t="${t[0]}">${t[1]}${t[0] === 'mission' && pn ? '<span class="dot">' + pn + '</span>' : ''}</button>`).join('');
   const eye = `<button class="btn sm ${U.reveal ? 'danger' : ''}" data-act="toggleReveal">${U.reveal ? '🙈 비밀 가리기' : '👁 비밀 보기'}</button>${tourBtn()}`;
-  if (U.tab === 'record' && !anyRec()) U.tab = 'dash';
+  if (U.tab === 'record' && isLite()) U.tab = 'dash';
   const body = { dash: tDash, roster: tRoster, mission: tMission, present: tPresent, settings: tSettings, record: tRecord }[U.tab]();
   return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${eye}</div>${U.reveal ? '<div class="warn">⚠ 지금 마니또 정보가 화면에 보여요. TV·빔프로젝터에 화면을 띄운 중이면 「비밀 가리기」를 눌러 주세요.</div>' : ''}${body}`;
 }
@@ -185,6 +185,7 @@ function tMission() {
     <div class="chips" style="margin:8px 0">${MN.STICKERS.map((s, i) => `<button class="chip ${U.stk === i ? 'on' : ''}" data-act="pickSticker" data-i="${i}">${esc(s)}</button>`).join('')}</div>
     <button class="btn pri" data-act="addSticker">⭐ 스티커 붙이기</button>` : '<div class="sub" style="margin-top:6px">매칭이 끝나면 쓸 수 있어요.</div>'}</div>
   ${isLite() ? '' : `<div class="card"><h2>✉ 익명 쪽지 ${{ all: '<span class="pill y">모두 확인 후 전달</span>', flagged: '<span class="pill b">의심 쪽지만 확인</span>', none: '<span class="pill g">자동 전달</span>' }[MN.noteMode(c.settings)]}</h2>
+    ${pend.filter(n => !MN.noteFlag(n.content)).length >= 2 ? `<div class="row" style="margin-bottom:6px"><button class="btn sm teal" data-act="approveClean">✔ 문제 없는 쪽지 ${pend.filter(n => !MN.noteFlag(n.content)).length}개 한꺼번에 전달</button><span class="sub">확인 필요 표시가 붙은 쪽지는 빼고 전달해요.</span></div>` : ''}
     ${pend.length ? pend.map(n => `<div class="note"><div class="sub">${secret(n.fromStudentId)} → ${secret(n.toStudentId)} · ${ago(n.createdAt)}${MN.noteFlag(n.content) ? ` <span class="pill y">확인 필요: ${esc(MN.noteFlag(n.content))}</span>` : ''}</div>${esc(n.content)}<div class="row" style="margin-top:6px"><button class="btn sm teal" data-act="approveNote" data-id="${n.id}">✔ 전달</button><button class="btn sm danger" data-act="rejectNote" data-id="${n.id}">✖ 삭제</button></div></div>`).join('') : '<div class="sub">승인을 기다리는 쪽지가 없어요.</div>'}</div>`}
   <div class="card"><h2>🕘 최근 활동 기록</h2>${recent.length ? recent.map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)} · ${secret(l.fromStudentId)} → ${secret(l.toStudentId)}</span><br>${l.type === 'mission' ? '🎯 ' + esc(l.missionTitle || '') + (l.content ? ' — ' + esc(l.content) : '') : '✉ ' + esc(l.content) + (l.isApproved ? '' : ' (승인 대기)')}</div>`).join('') : '<div class="sub">아직 기록이 없어요.</div>'}</div>`;
 }
@@ -221,6 +222,7 @@ function tSettings() {
     <div class="row"><label class="f grow">🟡 노랑 시작 (며칠째 활동 없음)<input id="sY" class="inp" type="number" min="1" max="14" value="${st.yellowDays}" data-keep></label><label class="f grow">🔴 빨강 시작 (며칠째 무응답)<input id="sR" class="inp" type="number" min="2" max="30" value="${st.redDays}" data-keep></label></div></div>
   <div class="card"><h2>✉ 익명 쪽지 안전장치</h2>
     <label class="chk"><input type="checkbox" id="sFilter" ${st.filterOn !== false ? 'checked' : ''} data-keep> 금칙어 필터 (나쁜 말이 있으면 보내지 못해요)</label>
+    <label class="f" for="sNoteDaily">학생 쪽지 하루 한도 <span class="sub">(보낸 뒤 ${MN.NOTE_GAP_MIN}분 지나야 다음 쪽지를 보낼 수 있어요)</span></label><select id="sNoteDaily" class="inp" data-keep>${[3, 5, 10].map(n => `<option value="${n}" ${MN.noteLimit(st) === n ? 'selected' : ''}>${n}개</option>`).join('')}</select>
     <label class="f">쪽지 전달 방식</label>
     <label class="chk"><input type="radio" name="sNoteMode" value="flagged" ${MN.noteMode(st) === 'flagged' ? 'checked' : ''}> <span><b>조심할 말만 선생님이 확인</b> <span class="sub">(추천 · 나머지는 바로 전달돼요)</span></span></label>
     <label class="chk"><input type="radio" name="sNoteMode" value="all" ${MN.noteMode(st) === 'all' ? 'checked' : ''}> <span><b>모든 쪽지를 확인한 뒤 전달</b></span></label>
@@ -259,7 +261,7 @@ async function saveSettings() {
   const y = parseInt($('#sY').value, 10), r = parseInt($('#sR').value, 10);
   if (!(y >= 1) || !(r > y)) return toast('빨강 기준 일수는 노랑보다 커야 해요.', 'bad');
   const mode = ($('input[name=sMode]:checked') || {}).value || D.cls.mode;
-  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, noteMode: ($('input[name=sNoteMode]:checked') || {}).value || 'flagged', requireApproval: (($('input[name=sNoteMode]:checked') || {}).value === 'all'), filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift').checked } } });
+  await store.setClass(SES.classId, { mode, settings: { ...D.cls.settings, yellowDays: y, redDays: r, filterOn: $('#sFilter').checked, noteDaily: +$('#sNoteDaily').value || 3, noteMode: ($('input[name=sNoteMode]:checked') || {}).value || 'flagged', requireApproval: (($('input[name=sNoteMode]:checked') || {}).value === 'all'), filterWords: $('#sWords').value, pinLock: $('#sLock').checked && hasTPin(D.cls), features: { check: $('#fCheck').checked, obs: $('#fObs').checked, know: $('#fKnow').checked, guide: $('#fGuide').checked, gift: $('#fGift').checked } } });
   toast('저장했어요.', 'good'); render(true);
 }
 
@@ -423,6 +425,13 @@ async function teacherAction(a, el) {
       const g = stuById($('#stG').value);
       await store.putLog(cid, { id: MNS.uid(), type: 'mission', by: 'teacher', fromStudentId: g.id, toStudentId: g.targetStudentId, missionTitle: '👀 선생님이 본 장면: ' + MN.STICKERS[U.stk], content: '', isApproved: true, createdAt: Date.now() });
       toast('⭐ 스티커를 붙였어요.', 'good'); break;
+    }
+    case 'approveClean': {
+      const cl = pendingNotes().filter(n => !MN.noteFlag(n.content));
+      if (!cl.length) return;
+      if (!await askConfirm('한꺼번에 전달할까요?', '확인 필요 표시가 없는 쪽지 <b>' + cl.length + '개</b>를 받는 친구에게 전달해요. 내용을 아직 못 읽어 봤다면 먼저 읽어 보세요.', '전달')) return;
+      for (const n of cl) await store.patchLog(cid, n.id, { isApproved: true });
+      toast(cl.length + '개를 전달했어요.', 'good'); break;
     }
     case 'approveNote': await store.patchLog(cid, id, { isApproved: true }); toast('전달했어요.', 'good'); break;
     case 'rejectNote': await store.delLog(cid, id); toast('삭제했어요.', 'good'); break;
