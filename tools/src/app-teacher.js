@@ -211,7 +211,7 @@ function tPresent() {
 
 function personalModal(sid) {
   const s = stuById(sid);
-  showModal(`<h3>🙈 ${esc(s.name)} 학생 차례예요</h3><p class="sub">다른 친구들은 눈을 감아 주세요. 아래 버튼을 <b>3초 동안 꾹</b> 누르고 있으면 내 마니또 대상이 보여요. 손을 떼면 바로 가려져요.</p>${holdCardHTML(s.targetStudentId, 'p')}<div style="margin-top:12px"><button class="btn pri big" data-act="personalDone" data-id="${sid}">확인 끝!</button></div>`);
+  showModal(`<h3>🙈 ${esc(s.name)} 학생 차례예요</h3><p class="sub">다른 친구들은 눈을 감아 주세요. 아래 버튼을 <b>3초 동안 꾹</b> 누르고 있으면 내 마니또 대상이 보여요. 손을 떼면 바로 가려져요.</p>${holdCardHTML(s.targetStudentId, 'p')}<div class="row" style="margin-top:12px"><button class="btn pri big grow" data-act="personalDone" data-id="${sid}">확인 끝!</button>${U.checked && U.checked[sid] ? `<button class="btn" data-act="personalUndo" data-id="${sid}">↩ 확인 표시 되돌리기</button>` : ''}<button class="btn" data-act="closeModal">닫기</button></div>${U.checked && U.checked[sid] ? '<div class="sub" style="margin-top:6px">이미 확인한 친구예요. 잘못 눌렀다면 「확인 표시 되돌리기」를 누르세요.</div>' : ''}`);
 }
 
 /* ---------- 설정 ---------- */
@@ -427,6 +427,7 @@ async function teacherAction(a, el) {
     case 'approveNote': await store.patchLog(cid, id, { isApproved: true }); toast('전달했어요.', 'good'); break;
     case 'rejectNote': await store.delLog(cid, id); toast('삭제했어요.', 'good'); break;
     case 'personal': personalModal(id); break;
+    case 'personalUndo': if (U.checked) delete U.checked[id]; closeModal(); render(true); toast('확인 표시를 되돌렸어요.', 'good'); break;
     case 'personalDone': U.checked = U.checked || {}; U.checked[id] = true; closeModal(); render(true); break;
     case 'openFinale': U.finale = true; U.fi = 0; U.fstep = isLite() ? 2 : 1; U.flipped = {}; U.fall = false; render(true); window.scrollTo(0, 0); break;
     case 'saveSettings': await saveSettings(); break;
