@@ -3309,9 +3309,32 @@ var qrcode = function() {
   'use strict';
   var PREFIX = 'mnbwj-', CACHE_PREFIX = 'mn_cache_';
   var HB_MS = 5000, DEAD_MS = 18000, OP_TIMEOUT = 8000, LOGIN_TIMEOUT = 14000;
+  /* 중계(TURN) 서버: 학교망이 직접 연결을 막을 때 중계해 줘요. 주소가 비어 있으면 PeerJS 기본 설정만 써요.
+     학생 정보는 WebRTC가 암호화해서 보내므로 중계 서버는 내용을 읽을 수 없어요(접속 기기 주소만 지나가요). */
+  var ICE_URL = 'https://bwj-ice.kimsky4409.workers.dev/ice';   // tools/ice-worker.js를 배포한 주소(비우면 중계 미사용)
+  var iceList = null, icePromise = null, iceAt = 0;
+  function iceUrl() { return window.MN_ICE_URL != null ? window.MN_ICE_URL : ICE_URL; }
+  function iceLoad() {
+    if (icePromise) return icePromise;
+    icePromise = new Promise(function (resolve) {
+      var ac = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ac) ac.abort(); resolve(); }, 4000);
+      fetch(iceUrl(), ac ? { signal: ac.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        clearTimeout(t);
+        if (j && Array.isArray(j.iceServers) && j.iceServers.length) { iceList = j.iceServers; iceAt = Date.now(); }
+        resolve();
+      }).catch(function () { clearTimeout(t); resolve(); });
+    }).then(function () { icePromise = null; });
+    return icePromise;
+  }
+  /* 새로 연결하기 전에 중계 정보를 받아 둬요(최대 ms만 기다리고, 못 받아도 기본 설정으로 진행) */
+  function iceWait(ms) {
+    if (!iceUrl() || (iceList && Date.now() - iceAt < 3600000)) return Promise.resolve();
+    return Promise.race([iceLoad(), new Promise(function (r) { setTimeout(r, ms); })]);
+  }
   function peerOpt() {
     var o = window.MN_PEER_OPT ? JSON.parse(JSON.stringify(window.MN_PEER_OPT)) : {};
     if (o.debug == null) o.debug = 0;
+    if (iceList && !(o.config && o.config.iceServers)) o.config = Object.assign({ sdpSemantics: 'unified-plan' }, o.config, { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }].concat(iceList) });
     return o;
   }
   function nn(t) { return String(t || '').normalize('NFC').replace(/\s+/g, '').toLowerCase(); }
@@ -3335,6 +3358,10 @@ var qrcode = function() {
     function notifyPresence() { if (cb.onPresence) cb.onPresence(presence()); }
 
     function open() {
+      if (stopped) return;
+      iceWait(2500).then(function () { if (!stopped) openNow(); });
+    }
+    function openNow() {
       if (stopped) return;
       try { peer = new window.Peer(PREFIX + classId, peerOpt()); } catch (e) { setStatus('offline'); openT = setTimeout(open, 5000); return; }
       peer.on('open', function () { dupTries = 0; setStatus('ready'); });
@@ -3621,6 +3648,8 @@ var qrcode = function() {
         var done = false, hello = 'h' + (seq++), stage = 'signal';
         var finish = function (r) { if (done) return; done = true; clearTimeout(to); resolve(r); };
         var to = setTimeout(function () { cleanupPeer(); finish({ ok: false, err: MSG_SLOW[stage], retry: true }); }, LOGIN_TIMEOUT);
+        iceWait(2500).then(function () {
+        if (done) return;
         try { peer = new window.Peer(peerOpt()); } catch (e) { finish({ ok: false, err: '연결 기능을 시작하지 못했어요. 새로고침 해 주세요.', retry: true }); return; }
         var myPeer = peer;
         peer.on('error', function (e) {
@@ -3648,6 +3677,7 @@ var qrcode = function() {
           });
           conn.on('close', function () { if (mine === conn) onLost(); });
           conn.on('error', function () { if (mine === conn) onLost(); });
+        });
         });
       });
     }
