@@ -69,7 +69,7 @@ with sync_playwright() as p:
     check('합계가 화면에 표시(오늘 4)', pg.locator('.stat b').first.inner_text().strip() == '4', pg.inner_text('.stats'))
     # 관찰일지
     pg.click('[data-act=recSub][data-t=obs]'); time.sleep(.3)
-    check('일지 안내: 나와 선생님만 볼 수 있어요', '선생님만' in pg.inner_text('.info'))
+    check('일지 안내: 나와 선생님만 볼 수 있어요', any('선생님만' in x for x in pg.locator('.info').all_inner_texts()))
     check('4원칙 4칸', pg.locator('[id^=ob_]').count() == 4)
     pg.fill('#ob_hand', '네'); pg.click('[data-act=obsAdd][data-id=hand]'); time.sleep(.3); check('너무 짧으면 막힘', not [v for v in db(pg)['logs'].values() if v['type'] == 'obs'])
     pg.fill('#ob_hand', '바보 같아요'); pg.click('[data-act=obsAdd][data-id=hand]'); time.sleep(.3); check('나쁜 말은 막힘', not [v for v in db(pg)['logs'].values() if v['type'] == 'obs'])

@@ -59,6 +59,24 @@ function sKnow(me) {
 }
 
 /* ---------- 교사: 「📒 기록」 ---------- */
+/* 오늘 미션·쪽지가 0개인 친구(활동 중일 때만). fresh = 그중 12시간 안에 콕을 안 보낸 친구 */
+function idleList() {
+  if (!D || (D.cls.status !== 'active' && D.cls.status !== 'voting')) return { idle: [], fresh: [], last: {} };
+  const t0 = todayStart(), last = {};
+  D.logs.forEach(l => { if (l.type === 'nudge' && (!last[l.toStudentId] || l.createdAt > last[l.toStudentId])) last[l.toStudentId] = l.createdAt; });
+  const idle = pupilList().sort((a, b) => a.number - b.number).filter(s => s.targetStudentId && !D.logs.some(l => (l.type === 'mission' || l.type === 'note') && l.fromStudentId === s.id && l.createdAt >= t0));
+  return { idle, fresh: idle.filter(s => !last[s.id] || Date.now() - last[s.id] >= 12 * 3600e3), last };
+}
+function idleCardHTML() {
+  if (!D || (D.cls.status !== 'active' && D.cls.status !== 'voting')) return '';
+  const { idle, fresh, last } = idleList();
+  if (!idle.length) return '<div class="card"><h2>🌱 오늘 활동 현황</h2><div class="sub">오늘은 모든 친구가 미션이나 쪽지로 마음을 전했어요 👏</div></div>';
+  return `<div class="card"><div class="row sp"><h2>🌱 오늘 아직 활동이 없는 친구 ${idle.length}명</h2>${fresh.length ? `<button class="btn sm pri" data-act="nudgeAll">💌 전체 콕 찌르기 (${fresh.length}명)</button>` : ''}</div>
+    <div class="sub">오늘 미션·쪽지가 0개인 친구예요(선생님만 보여요). 콕을 보내면 그 친구가 앱을 열 때 따뜻한 응원이 떠요. 12시간 안에 이미 보낸 친구는 건너뛰어요.</div>
+    <div class="col" style="margin-top:8px;gap:4px">${idle.map(s => { const n = last[s.id], recent = n && Date.now() - n < 12 * 3600e3; return `<div class="row sp"><span><b>${esc(s.name)}</b> <span class="sub">${s.number}번</span></span>${recent ? `<span class="sub">💌 ${ago(n)} 보냄</span>` : `<button class="btn sm" data-act="nudge" data-id="${s.id}">💌 콕</button>`}</div>`; }).join('')}</div></div>`;
+}
+const flagHTML = l => { const f = MN.logFlags(l, D.logs); return f.length ? ` <span class="pill r">⚠ ${f.map(esc).join(' · ')}</span>` : ''; };
+
 function tRecord() {
   const sts = pupilList().sort((a, b) => a.number - b.number), t0 = todayStart();
   const dayDocs = D.logs.filter(l => l.type === 'check');
@@ -68,13 +86,13 @@ function tRecord() {
     const mis = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id), nts = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id);
     const misT = mis.filter(l => l.createdAt >= t0).length, ntsT = nts.filter(l => l.createdAt >= t0).length;
     const cell = (v, show) => show ? (v ? `<b>${v}</b>` : '<span class="sub">-</span>') : '<span class="sub">꺼짐</span>';
-    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
+    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b>${(n => n ? ` <span class="pill r" title="내용을 한 번 살펴보세요">⚠ ${n}</span>` : '')(MN.flaggedBy(D.logs, s.id).length)}</td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
   }).join('');
   const did = f => sts.filter(f).length;
   const stat = (n, txt) => `<div class="stat"><b>${n}</b>${txt}</div>`;
   const ckToday = s => dayDocs.some(l => l.fromStudentId === s.id && l.createdAt >= t0 && MN.checkSum(l) > 0);
-  return `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
-    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
+  return idleCardHTML() + `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
+    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. ⚠ 표시는 막은 것이 아니라 「한 번 살펴보세요」라는 참고예요(내용이 비어 보임·짧음·같은 글 반복·미션을 뽑자마자 완료). 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
     <div class="stats" style="margin-top:8px">${stat(did(s => D.logs.some(l => l.type === 'mission' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 미션한 학생')}${stat(did(s => D.logs.some(l => l.type === 'note' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 쪽지 보낸 학생')}${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
     ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>미션(오늘 / 누적)</th><th>쪽지(오늘 / 누적)</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
 }
@@ -84,8 +102,8 @@ function recDetailHTML(s) {
   const target = s.targetStudentId ? esc(nameOf(s.targetStudentId)) : '-';
   let h = `<h3>${esc(s.name)} 학생의 기록</h3><div class="sub">마니또 대상: ${U.reveal ? target : '<span class="blur">●●●</span>'} (상단 「비밀 보기」를 켜면 보여요)</div>`;
   const ms = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id).slice().reverse(), ns = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id).slice().reverse();
-  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
-  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span> ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span>${flagHTML(l)} ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span>${flagHTML(l)} ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
   if (feat('check')) {
     h += '<h3>✅ 체크리스트 (누적)</h3>' + (cks.length ? '<div class="scroll" style="max-height:200px"><table class="tbl"><tbody>' + MN.CHECKS.map(c => `<tr><td>${c.icon} ${esc(c.label)}</td><td><b>${cks.reduce((n, l) => n + MN.checkCount(l, c.id), 0)}</b>번</td></tr>`).join('') + '</tbody></table></div>' : '<div class="sub">아직 없어요.</div>');
   }

@@ -170,5 +170,26 @@ t('clean', L.badWord('항상 고마워', L.DEFAULT_WORDS) === null);
   t('detective s2', a.detective.list.join() === 's2');
   t('twist', a.twist.max === 1 && a.twist.list.length === 2);
 }
+
+// 활동 내용 확인 표시(emptyText / logFlags)
+{
+  ['ㅋㅋㅋㅋ', 'ㅇㅇ', '...', '12345', '아아아아아', 'ㅁㄴㅇㄹ', '  ', '!!!!'].forEach(x => t('empty: ' + x, L.emptyText(x) === true));
+  ['친구에게 먼저 인사했어요', '고마워 오늘 도와줘서', 'thank you', '화이팅', '안녕 반가워'].forEach(x => t('not empty: ' + x, L.emptyText(x) === false));
+  const D0 = 86400000, now = 1700000000000;
+  const m1 = { id: 'a', type: 'mission', fromStudentId: 's1', content: '친구에게 먼저 인사했어요', createdAt: now };
+  t('정상 미션은 표시 없음', L.logFlags(m1, [m1]).length === 0);
+  t('짧은 미션', L.logFlags({ ...m1, content: '인사함요요' }, []).join() === '내용이 짧아요');
+  t('뽑자마자 완료', L.logFlags({ ...m1, tookMs: 5000 }, []).join() === '뽑자마자 완료했어요');
+  t('충분히 오래 걸리면 표시 없음', L.logFlags({ ...m1, tookMs: 600000 }, []).length === 0);
+  t('tookMs 없으면(옛 기록) 표시 없음', L.logFlags(m1, []).length === 0);
+  const prev = { ...m1, id: 'p', createdAt: now - D0 };
+  t('다른 날 같은 내용', L.logFlags(m1, [prev, m1]).join() === '같은 내용을 또 썼어요');
+  t('먼저 쓴 쪽이 반복으로 표시되지 않음', L.logFlags(prev, [prev, m1]).length === 0);
+  t('다른 학생 내용은 무관', L.logFlags(m1, [{ ...prev, fromStudentId: 's2' }, m1]).length === 0);
+  t('쪽지 비어 보임', L.logFlags({ id: 'n', type: 'note', fromStudentId: 's1', content: 'ㅋㅋㅋㅋㅋ', createdAt: now }, []).join() === '내용이 비어 보여요');
+  t('쪽지는 짧아도 괜찮음', L.logFlags({ id: 'n', type: 'note', fromStudentId: 's1', content: '화이팅', createdAt: now }, []).length === 0);
+  t('선생님 쪽지는 표시 없음', L.logFlags({ id: 'n', type: 'note', fromStudentId: 'teacher', content: 'ㅋㅋㅋㅋ', createdAt: now }, []).length === 0);
+  t('flaggedBy', L.flaggedBy([m1, { ...m1, id: 'b', tookMs: 1000, createdAt: now + 1, content: '다른 내용을 적었어요 정말로' }], 's1').length === 1);
+}
 console.log(`통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

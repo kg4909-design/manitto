@@ -298,6 +298,13 @@ async function teacherAction(a, el) {
       await store.putLog(cid, { id: MNS.uid(), type: 'nudge', fromStudentId: 'teacher', toStudentId: id, content: '오늘 작은 미션 하나만 도전해 볼까?', isApproved: true, createdAt: Date.now() });
       toast('조용히 격려 알림을 보냈어요 💌', 'good'); break;
     }
+    case 'nudgeAll': {
+      const { fresh } = idleList(); if (!fresh.length) return toast('지금 보낼 친구가 없어요.', 'bad');
+      if (!await askConfirm('전체 콕 찌르기', '오늘 활동이 없는 <b>' + fresh.length + '명</b>에게 조용히 응원 알림을 보내요.<br>그 친구가 앱을 열 때 보여요. 다른 친구에게는 보이지 않아요.', '보내기')) return;
+      const at = Date.now();
+      for (const s of fresh) await store.putLog(cid, { id: MNS.uid(), type: 'nudge', fromStudentId: 'teacher', toStudentId: s.id, content: '오늘 작은 미션 하나만 도전해 볼까?', isApproved: true, createdAt: at });
+      toast(fresh.length + '명에게 조용히 응원을 보냈어요 💌', 'good'); break;
+    }
     case 'addRoster': await addRoster(); break;
     case 'printPins': printPins(); break;
     case 'editStudent': {

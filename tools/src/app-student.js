@@ -10,10 +10,20 @@ const canAct = () => D.cls.status === 'active' || D.cls.status === 'voting';
 
 function studentView() {
   const me = stuById(SES.studentId);
-  const nudge = latestNudge(me);
+  const nudge = latestNudge(me), nb = nudge ? '' : idleBannerHTML(me);
   const tabs = (anyRec() ? STABS.concat([['rec', '📒 나의 기록']]) : STABS).map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
   const body = ({ my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce, rec: sRec }[U.stab] || sMy)(me);
-  return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${tourBtn()}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
+  return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${tourBtn()}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${nb}${body}`;
+}
+
+/* 오늘 미션·쪽지가 0개인 학생에게만(본인 화면) 부드럽게 보이는 안내 띠. 하루 한 번 닫을 수 있어요 */
+function idleKey(me) { return 'mn_nb_' + SES.classId + '_' + me.id; }
+function idleBannerHTML(me) {
+  if (!canAct() || !me.targetStudentId || me.isTeacher) return '';
+  if (todayCount(l => (l.type === 'mission' || l.type === 'note') && l.fromStudentId === me.id)) return '';
+  let closed = ''; try { closed = localStorage.getItem(idleKey(me)) || ''; } catch (e) {}
+  if (closed === String(todayStart())) return '';
+  return `<div class="info" id="idleBanner">🌱 <b>오늘 아직 작은 마음을 전하지 않았어요</b><br>미션 하나, 쪽지 한 줄이면 충분해요. 천천히, 진심으로!<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="sTab" data-t="mission">🎯 미션 하러 가기</button><button class="btn sm" data-act="sTab" data-t="note">💌 쪽지 쓰러 가기</button><button class="btn sm" data-act="dismissIdle">오늘은 닫기</button></div></div>`;
 }
 
 function latestNudge(me) {
@@ -165,13 +175,14 @@ async function studentAction(a, el) {
   const cid = SES.classId, me = stuById(SES.studentId), id = el && el.dataset.id;
   switch (a) {
     case 'sTab': U.stab = el.dataset.t; render(true); break;
+    case 'dismissIdle': try { localStorage.setItem(idleKey(me), String(todayStart())); } catch (e) {} render(true); break;
     case 'dismissNudge': try { localStorage.setItem('mn_nd_' + me.id, id); } catch (e) {} render(true); break;
     case 'spin': {
       const box = $('#sRoulette'); box.classList.add('spin');
-      rouletteSpin(MN.MISSIONS[el.dataset.l], t => { box.textContent = t; }, t => { setCur({ title: t, level: el.dataset.l }); render(true); });
+      rouletteSpin(MN.MISSIONS[el.dataset.l], t => { box.textContent = t; }, t => { setCur({ title: t, level: el.dataset.l, at: Date.now() }); render(true); });
       break;
     }
-    case 'useDaily': setCur({ title: D.cls.dailyMission.text, level: 'daily' }); render(true); break;
+    case 'useDaily': setCur({ title: D.cls.dailyMission.text, level: 'daily', at: Date.now() }); render(true); break;
     case 'dropMission': setCur(null); render(true); break;
     case 'completeMission': {
       const cur = getCur(), memo = $('#mMemo').value.trim();
@@ -179,7 +190,7 @@ async function studentAction(a, el) {
       if (charLen(memo) < 5) return toast('언제, 어떻게 했는지 5글자 이상 적어 주세요.', 'bad');
       if (todayCount(l => l.type === 'mission' && l.fromStudentId === me.id) >= 3) return toast('오늘은 충분히 했어요! 내일 또 만나요 😊', 'bad');
       if (D.logs.some(l => l.type === 'mission' && l.fromStudentId === me.id && l.content === memo && l.createdAt >= todayStart())) return toast('똑같은 내용은 또 적을 수 없어요. 다르게 적어 주세요.', 'bad');
-      await store.putLog(cid, { id: MNS.uid(), type: 'mission', fromStudentId: me.id, toStudentId: me.targetStudentId, missionTitle: cur.title, content: memo, isApproved: true, createdAt: Date.now() });
+      await store.putLog(cid, { id: MNS.uid(), type: 'mission', fromStudentId: me.id, toStudentId: me.targetStudentId, missionTitle: cur.title, content: memo, isApproved: true, createdAt: Date.now(), tookMs: cur.at ? Math.max(0, Date.now() - cur.at) : undefined });
       setCur(null); toast('멋져요! 기록했어요 👏', 'good'); render(true); break;
     }
     case 'sendNote': {

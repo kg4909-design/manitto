@@ -3091,6 +3091,31 @@ var qrcode = function() {
   L.noteLimit = function (set) { var n = +(set || {}).noteDaily; return n === 5 || n === 10 ? n : 3; };   /* 하루 쪽지 한도(값이 없는 옛 반은 3) */
   L.noteMode = function (set) { set = set || {}; return set.noteMode || (set.requireApproval ? 'all' : 'none'); };
   L.noteApproved = function (text, set) { var m = L.noteMode(set); return m === 'none' ? true : m === 'all' ? false : !L.noteFlag(text); };
+  /* 활동 내용 확인 표시(선생님 화면 전용, 저장하지 않고 그때그때 계산): 막지 않고 알려만 줘요 */
+  L.QUICK_MS = 20000;   /* 미션을 뽑고 이 시간 안에 완료하면 「뽑자마자 완료」 */
+  L.emptyText = function (text) {
+    var a = Array.from(String(text || '').replace(/\s+/g, ''));
+    if (!a.length) return true;
+    var mean = a.filter(function (c) { return /[가-힣A-Za-z]/.test(c); }).length;   /* 완성된 글자만 셈(ㅋㅋ·ㅇㅇ·숫자·기호는 제외) */
+    if (mean < 2) return true;
+    var uniq = {}; a.forEach(function (c) { uniq[c] = 1; });
+    return a.length >= 4 && Object.keys(uniq).length <= 2;   /* 「아아아아아」처럼 글자 한두 가지만 반복 */
+  };
+  L.logFlags = function (l, logs) {
+    var r = []; if (!l || (l.type !== 'mission' && l.type !== 'note') || l.fromStudentId === 'teacher') return r;
+    var t = String(l.content || '');
+    if (L.emptyText(t)) r.push('내용이 비어 보여요');
+    else if (l.type === 'mission' && Array.from(t.replace(/\s+/g, '')).length < 8) r.push('내용이 짧아요');
+    var norm = t.replace(/\s+/g, '');
+    if (norm && (logs || []).some(function (x) { return x.id !== l.id && x.type === l.type && x.fromStudentId === l.fromStudentId && x.createdAt < l.createdAt && String(x.content || '').replace(/\s+/g, '') === norm; })) r.push('같은 내용을 또 썼어요');
+    if (l.type === 'mission' && l.tookMs != null && l.tookMs < L.QUICK_MS) r.push('뽑자마자 완료했어요');
+    return r;
+  };
+  L.flaggedBy = function (logs, sid) {
+    var out = [], mine = (logs || []).filter(function (l) { return l.fromStudentId === sid; });
+    mine.forEach(function (l) { var f = L.logFlags(l, mine); if (f.length) out.push({ log: l, flags: f }); });
+    return out;
+  };
   L.DEFAULT_WORDS = ['바보', '멍청', '멍청이', '죽어', '죽여', '꺼져', '못생', '뚱뚱', '찐따', '왕따', '싫어', '시발', '씨발', '병신', '개새', '좆', '존나', '지랄', '미친', '새끼', '쓰레기', '닥쳐'];
 
   /* 오늘(자정 기준) 시각 */
@@ -4506,6 +4531,13 @@ async function teacherAction(a, el) {
       await store.putLog(cid, { id: MNS.uid(), type: 'nudge', fromStudentId: 'teacher', toStudentId: id, content: '오늘 작은 미션 하나만 도전해 볼까?', isApproved: true, createdAt: Date.now() });
       toast('조용히 격려 알림을 보냈어요 💌', 'good'); break;
     }
+    case 'nudgeAll': {
+      const { fresh } = idleList(); if (!fresh.length) return toast('지금 보낼 친구가 없어요.', 'bad');
+      if (!await askConfirm('전체 콕 찌르기', '오늘 활동이 없는 <b>' + fresh.length + '명</b>에게 조용히 응원 알림을 보내요.<br>그 친구가 앱을 열 때 보여요. 다른 친구에게는 보이지 않아요.', '보내기')) return;
+      const at = Date.now();
+      for (const s of fresh) await store.putLog(cid, { id: MNS.uid(), type: 'nudge', fromStudentId: 'teacher', toStudentId: s.id, content: '오늘 작은 미션 하나만 도전해 볼까?', isApproved: true, createdAt: at });
+      toast(fresh.length + '명에게 조용히 응원을 보냈어요 💌', 'good'); break;
+    }
     case 'addRoster': await addRoster(); break;
     case 'printPins': printPins(); break;
     case 'editStudent': {
@@ -4701,10 +4733,20 @@ const canAct = () => D.cls.status === 'active' || D.cls.status === 'voting';
 
 function studentView() {
   const me = stuById(SES.studentId);
-  const nudge = latestNudge(me);
+  const nudge = latestNudge(me), nb = nudge ? '' : idleBannerHTML(me);
   const tabs = (anyRec() ? STABS.concat([['rec', '📒 나의 기록']]) : STABS).map(t => `<button class="tab ${U.stab === t[0] ? 'on' : ''}" data-act="sTab" data-t="${t[0]}">${t[1]}</button>`).join('');
   const body = ({ my: sMy, mission: sMission, note: sNote, report: sReport, deduce: sDeduce, rec: sRec }[U.stab] || sMy)(me);
-  return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${tourBtn()}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${body}`;
+  return `<div class="tabs">${tabs}<span class="sp" style="flex:1"></span>${tourBtn()}</div>${nudge ? `<div class="info">💌 <b>살짝 응원이 도착했어요</b><br>${esc(nudge.content)} <button class="btn sm" data-act="dismissNudge" data-id="${nudge.id}">알겠어요</button></div>` : ''}${nb}${body}`;
+}
+
+/* 오늘 미션·쪽지가 0개인 학생에게만(본인 화면) 부드럽게 보이는 안내 띠. 하루 한 번 닫을 수 있어요 */
+function idleKey(me) { return 'mn_nb_' + SES.classId + '_' + me.id; }
+function idleBannerHTML(me) {
+  if (!canAct() || !me.targetStudentId || me.isTeacher) return '';
+  if (todayCount(l => (l.type === 'mission' || l.type === 'note') && l.fromStudentId === me.id)) return '';
+  let closed = ''; try { closed = localStorage.getItem(idleKey(me)) || ''; } catch (e) {}
+  if (closed === String(todayStart())) return '';
+  return `<div class="info" id="idleBanner">🌱 <b>오늘 아직 작은 마음을 전하지 않았어요</b><br>미션 하나, 쪽지 한 줄이면 충분해요. 천천히, 진심으로!<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn sm pri" data-act="sTab" data-t="mission">🎯 미션 하러 가기</button><button class="btn sm" data-act="sTab" data-t="note">💌 쪽지 쓰러 가기</button><button class="btn sm" data-act="dismissIdle">오늘은 닫기</button></div></div>`;
 }
 
 function latestNudge(me) {
@@ -4856,13 +4898,14 @@ async function studentAction(a, el) {
   const cid = SES.classId, me = stuById(SES.studentId), id = el && el.dataset.id;
   switch (a) {
     case 'sTab': U.stab = el.dataset.t; render(true); break;
+    case 'dismissIdle': try { localStorage.setItem(idleKey(me), String(todayStart())); } catch (e) {} render(true); break;
     case 'dismissNudge': try { localStorage.setItem('mn_nd_' + me.id, id); } catch (e) {} render(true); break;
     case 'spin': {
       const box = $('#sRoulette'); box.classList.add('spin');
-      rouletteSpin(MN.MISSIONS[el.dataset.l], t => { box.textContent = t; }, t => { setCur({ title: t, level: el.dataset.l }); render(true); });
+      rouletteSpin(MN.MISSIONS[el.dataset.l], t => { box.textContent = t; }, t => { setCur({ title: t, level: el.dataset.l, at: Date.now() }); render(true); });
       break;
     }
-    case 'useDaily': setCur({ title: D.cls.dailyMission.text, level: 'daily' }); render(true); break;
+    case 'useDaily': setCur({ title: D.cls.dailyMission.text, level: 'daily', at: Date.now() }); render(true); break;
     case 'dropMission': setCur(null); render(true); break;
     case 'completeMission': {
       const cur = getCur(), memo = $('#mMemo').value.trim();
@@ -4870,7 +4913,7 @@ async function studentAction(a, el) {
       if (charLen(memo) < 5) return toast('언제, 어떻게 했는지 5글자 이상 적어 주세요.', 'bad');
       if (todayCount(l => l.type === 'mission' && l.fromStudentId === me.id) >= 3) return toast('오늘은 충분히 했어요! 내일 또 만나요 😊', 'bad');
       if (D.logs.some(l => l.type === 'mission' && l.fromStudentId === me.id && l.content === memo && l.createdAt >= todayStart())) return toast('똑같은 내용은 또 적을 수 없어요. 다르게 적어 주세요.', 'bad');
-      await store.putLog(cid, { id: MNS.uid(), type: 'mission', fromStudentId: me.id, toStudentId: me.targetStudentId, missionTitle: cur.title, content: memo, isApproved: true, createdAt: Date.now() });
+      await store.putLog(cid, { id: MNS.uid(), type: 'mission', fromStudentId: me.id, toStudentId: me.targetStudentId, missionTitle: cur.title, content: memo, isApproved: true, createdAt: Date.now(), tookMs: cur.at ? Math.max(0, Date.now() - cur.at) : undefined });
       setCur(null); toast('멋져요! 기록했어요 👏', 'good'); render(true); break;
     }
     case 'sendNote': {
@@ -4980,6 +5023,24 @@ function sKnow(me) {
 }
 
 /* ---------- 교사: 「📒 기록」 ---------- */
+/* 오늘 미션·쪽지가 0개인 친구(활동 중일 때만). fresh = 그중 12시간 안에 콕을 안 보낸 친구 */
+function idleList() {
+  if (!D || (D.cls.status !== 'active' && D.cls.status !== 'voting')) return { idle: [], fresh: [], last: {} };
+  const t0 = todayStart(), last = {};
+  D.logs.forEach(l => { if (l.type === 'nudge' && (!last[l.toStudentId] || l.createdAt > last[l.toStudentId])) last[l.toStudentId] = l.createdAt; });
+  const idle = pupilList().sort((a, b) => a.number - b.number).filter(s => s.targetStudentId && !D.logs.some(l => (l.type === 'mission' || l.type === 'note') && l.fromStudentId === s.id && l.createdAt >= t0));
+  return { idle, fresh: idle.filter(s => !last[s.id] || Date.now() - last[s.id] >= 12 * 3600e3), last };
+}
+function idleCardHTML() {
+  if (!D || (D.cls.status !== 'active' && D.cls.status !== 'voting')) return '';
+  const { idle, fresh, last } = idleList();
+  if (!idle.length) return '<div class="card"><h2>🌱 오늘 활동 현황</h2><div class="sub">오늘은 모든 친구가 미션이나 쪽지로 마음을 전했어요 👏</div></div>';
+  return `<div class="card"><div class="row sp"><h2>🌱 오늘 아직 활동이 없는 친구 ${idle.length}명</h2>${fresh.length ? `<button class="btn sm pri" data-act="nudgeAll">💌 전체 콕 찌르기 (${fresh.length}명)</button>` : ''}</div>
+    <div class="sub">오늘 미션·쪽지가 0개인 친구예요(선생님만 보여요). 콕을 보내면 그 친구가 앱을 열 때 따뜻한 응원이 떠요. 12시간 안에 이미 보낸 친구는 건너뛰어요.</div>
+    <div class="col" style="margin-top:8px;gap:4px">${idle.map(s => { const n = last[s.id], recent = n && Date.now() - n < 12 * 3600e3; return `<div class="row sp"><span><b>${esc(s.name)}</b> <span class="sub">${s.number}번</span></span>${recent ? `<span class="sub">💌 ${ago(n)} 보냄</span>` : `<button class="btn sm" data-act="nudge" data-id="${s.id}">💌 콕</button>`}</div>`; }).join('')}</div></div>`;
+}
+const flagHTML = l => { const f = MN.logFlags(l, D.logs); return f.length ? ` <span class="pill r">⚠ ${f.map(esc).join(' · ')}</span>` : ''; };
+
 function tRecord() {
   const sts = pupilList().sort((a, b) => a.number - b.number), t0 = todayStart();
   const dayDocs = D.logs.filter(l => l.type === 'check');
@@ -4989,13 +5050,13 @@ function tRecord() {
     const mis = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id), nts = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id);
     const misT = mis.filter(l => l.createdAt >= t0).length, ntsT = nts.filter(l => l.createdAt >= t0).length;
     const cell = (v, show) => show ? (v ? `<b>${v}</b>` : '<span class="sub">-</span>') : '<span class="sub">꺼짐</span>';
-    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b></td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
+    return `<tr><td>${s.number}</td><td><b>${esc(s.name)}</b>${(n => n ? ` <span class="pill r" title="내용을 한 번 살펴보세요">⚠ ${n}</span>` : '')(MN.flaggedBy(D.logs, s.id).length)}</td><td>${cell(misT, true)} <span class="sub">/ ${mis.length}</span></td><td>${cell(ntsT, true)} <span class="sub">/ ${nts.length}</span></td>${feat('check') ? `<td>${cell(todayCk, true)} <span class="sub">/ ${totCk}</span></td>` : ''}${feat('obs') ? `<td>${cell(ob, true)}</td>` : ''}${feat('know') ? `<td>${cell(kn, true)}<span class="sub"> / ${MN.KNOW.length}</span></td>` : ''}<td><button class="btn sm" data-act="recView" data-id="${s.id}">내용 보기</button></td></tr>`;
   }).join('');
   const did = f => sts.filter(f).length;
   const stat = (n, txt) => `<div class="stat"><b>${n}</b>${txt}</div>`;
   const ckToday = s => dayDocs.some(l => l.fromStudentId === s.id && l.createdAt >= t0 && MN.checkSum(l) > 0);
-  return `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
-    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
+  return idleCardHTML() + `<div class="card"><h2>📒 학생 기록 (성실도 확인)</h2>
+    <div class="sub">미션 수행과 보낸 쪽지도 여기서 볼 수 있어요. 학생이 적은 내용은 선생님만 볼 수 있어요. ⚠ 표시는 막은 것이 아니라 「한 번 살펴보세요」라는 참고예요(내용이 비어 보임·짧음·같은 글 반복·미션을 뽑자마자 완료). 학생끼리 비교하지 않고, 얼마나 성실하게 했는지 확인하는 용도예요. 학생 화면에는 「선생님도 볼 수 있어요」라고 안내돼요.</div>
     <div class="stats" style="margin-top:8px">${stat(did(s => D.logs.some(l => l.type === 'mission' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 미션한 학생')}${stat(did(s => D.logs.some(l => l.type === 'note' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 쪽지 보낸 학생')}${feat('check') ? stat(did(ckToday) + '/' + sts.length, '오늘 체크한 학생') : ''}${feat('obs') ? stat(did(s => D.logs.some(l => l.type === 'obs' && l.fromStudentId === s.id && l.createdAt >= t0)) + '/' + sts.length, '오늘 일지 쓴 학생') : ''}${feat('know') ? stat(did(s => MN.knowFilled(D.logs.find(l => l.id === knId(s.id))) > 0) + '/' + sts.length, '알아가기 시작한 학생') : ''}</div>
     ${sts.length ? `<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>번호</th><th>이름</th><th>미션(오늘 / 누적)</th><th>쪽지(오늘 / 누적)</th>${feat('check') ? '<th>체크(오늘 / 누적)</th>' : ''}${feat('obs') ? '<th>일지(줄)</th>' : ''}${feat('know') ? '<th>알아가기</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub" style="margin-top:8px">명단이 비어 있어요.</div>'}</div>`;
 }
@@ -5005,8 +5066,8 @@ function recDetailHTML(s) {
   const target = s.targetStudentId ? esc(nameOf(s.targetStudentId)) : '-';
   let h = `<h3>${esc(s.name)} 학생의 기록</h3><div class="sub">마니또 대상: ${U.reveal ? target : '<span class="blur">●●●</span>'} (상단 「비밀 보기」를 켜면 보여요)</div>`;
   const ms = D.logs.filter(l => l.type === 'mission' && l.fromStudentId === s.id).slice().reverse(), ns = D.logs.filter(l => l.type === 'note' && l.fromStudentId === s.id).slice().reverse();
-  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span> ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
-  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span> ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>🎯 미션 수행 <span class="sub">${ms.length}번</span></h3>` + (ms.length ? ms.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}</span>${flagHTML(l)} ${esc(l.missionTitle || '')}${l.content ? '<br>“' + esc(l.content) + '”' : ''}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
+  h += `<h3>💌 보낸 쪽지 <span class="sub">${ns.length}개</span></h3>` + (ns.length ? ns.slice(0, 20).map(l => `<div class="note" style="margin:4px 0;padding:6px 10px"><span class="sub">${dt(l.createdAt)}${l.isApproved === false ? ' · 확인 대기' : ''}</span>${flagHTML(l)} ${esc(l.content)}</div>`).join('') : '<div class="sub">아직 없어요.</div>');
   if (feat('check')) {
     h += '<h3>✅ 체크리스트 (누적)</h3>' + (cks.length ? '<div class="scroll" style="max-height:200px"><table class="tbl"><tbody>' + MN.CHECKS.map(c => `<tr><td>${c.icon} ${esc(c.label)}</td><td><b>${cks.reduce((n, l) => n + MN.checkCount(l, c.id), 0)}</b>번</td></tr>`).join('') + '</tbody></table></div>' : '<div class="sub">아직 없어요.</div>');
   }

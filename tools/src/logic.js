@@ -368,6 +368,31 @@
   L.noteLimit = function (set) { var n = +(set || {}).noteDaily; return n === 5 || n === 10 ? n : 3; };   /* 하루 쪽지 한도(값이 없는 옛 반은 3) */
   L.noteMode = function (set) { set = set || {}; return set.noteMode || (set.requireApproval ? 'all' : 'none'); };
   L.noteApproved = function (text, set) { var m = L.noteMode(set); return m === 'none' ? true : m === 'all' ? false : !L.noteFlag(text); };
+  /* 활동 내용 확인 표시(선생님 화면 전용, 저장하지 않고 그때그때 계산): 막지 않고 알려만 줘요 */
+  L.QUICK_MS = 20000;   /* 미션을 뽑고 이 시간 안에 완료하면 「뽑자마자 완료」 */
+  L.emptyText = function (text) {
+    var a = Array.from(String(text || '').replace(/\s+/g, ''));
+    if (!a.length) return true;
+    var mean = a.filter(function (c) { return /[가-힣A-Za-z]/.test(c); }).length;   /* 완성된 글자만 셈(ㅋㅋ·ㅇㅇ·숫자·기호는 제외) */
+    if (mean < 2) return true;
+    var uniq = {}; a.forEach(function (c) { uniq[c] = 1; });
+    return a.length >= 4 && Object.keys(uniq).length <= 2;   /* 「아아아아아」처럼 글자 한두 가지만 반복 */
+  };
+  L.logFlags = function (l, logs) {
+    var r = []; if (!l || (l.type !== 'mission' && l.type !== 'note') || l.fromStudentId === 'teacher') return r;
+    var t = String(l.content || '');
+    if (L.emptyText(t)) r.push('내용이 비어 보여요');
+    else if (l.type === 'mission' && Array.from(t.replace(/\s+/g, '')).length < 8) r.push('내용이 짧아요');
+    var norm = t.replace(/\s+/g, '');
+    if (norm && (logs || []).some(function (x) { return x.id !== l.id && x.type === l.type && x.fromStudentId === l.fromStudentId && x.createdAt < l.createdAt && String(x.content || '').replace(/\s+/g, '') === norm; })) r.push('같은 내용을 또 썼어요');
+    if (l.type === 'mission' && l.tookMs != null && l.tookMs < L.QUICK_MS) r.push('뽑자마자 완료했어요');
+    return r;
+  };
+  L.flaggedBy = function (logs, sid) {
+    var out = [], mine = (logs || []).filter(function (l) { return l.fromStudentId === sid; });
+    mine.forEach(function (l) { var f = L.logFlags(l, mine); if (f.length) out.push({ log: l, flags: f }); });
+    return out;
+  };
   L.DEFAULT_WORDS = ['바보', '멍청', '멍청이', '죽어', '죽여', '꺼져', '못생', '뚱뚱', '찐따', '왕따', '싫어', '시발', '씨발', '병신', '개새', '좆', '존나', '지랄', '미친', '새끼', '쓰레기', '닥쳐'];
 
   /* 오늘(자정 기준) 시각 */
