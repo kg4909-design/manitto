@@ -37,7 +37,7 @@
   }
   function nn(t) { return String(t || '').normalize('NFC').replace(/\s+/g, '').toLowerCase(); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  var MSG_UNAVAIL = '선생님 컴퓨터를 찾지 못했어요. 반 코드가 맞는지, 선생님 컴퓨터에 마니또 화면이 켜져 있는지 확인해 주세요.';
+  var MSG_UNAVAIL = '선생님 컴퓨터를 찾지 못했어요. 반 코드가 맞는지, 선생님 컴퓨터에 마니또 화면이 켜져 있는지 확인해 주세요. (처음 로그인은 선생님 컴퓨터가 켜져 있어야 해요. 한 번 로그인한 태블릿은 컴퓨터가 꺼져 있어도 열려요.)';
   /* 시간 초과는 어디서 멈췄는지에 따라 안내를 나눠요 (선생님이 학생에게 문구를 물어보면 원인을 알 수 있어요) */
   var MSG_SLOW = {
     signal: '인터넷 서버에 연결하지 못했어요. 학교 인터넷이 이 기능을 막고 있을 수 있어요. 선생님께 알려 주세요. (서버 연결 시간 초과)',
@@ -367,7 +367,7 @@
             if (mine !== conn) return;
             lastRx = Date.now();
             if (m.t === 'res' && m.id === hello) {
-              if (m.ok) { loggedIn = true; everIn = true; tries = 0; if (m.now) off = m.now - Date.now(); adoptAfterLogin(m.studentId); setStatus('online'); finish(m); setTimeout(flush, 50); }
+              if (m.ok) { loggedIn = true; everIn = true; tries = 0; api.lastErr = ''; if (m.now) off = m.now - Date.now(); adoptAfterLogin(m.studentId); setStatus('online'); finish(m); setTimeout(flush, 50); }
               else { cleanupPeer(); finish(m); }
               return;
             }
@@ -400,8 +400,8 @@
         if (closed) return; setStatus('connecting');
         attempting = attempt().then(function (r) {
           if (closed) return;
-          if (r.ok) { setStatus('online'); return; }
-          if (r.retry) { scheduleRe(); return; }
+          if (r.ok) { api.lastErr = ''; setStatus('online'); return; }
+          if (r.retry) { api.lastErr = r.err || ''; scheduleRe(); return; }
           closed = true; if (api.onFail) api.onFail(r.err, true);   // 이름·번호가 바뀌는 등 더는 들어올 수 없음
         });
       }, d);
@@ -411,9 +411,11 @@
     api.start = function () { if (!attempting) attempting = attempt(); return attempting; };
     api.subscribe = function (id, cb) {
       cbs.push(cb); if (lastState) setTimeout(function () { cb(overlay(lastState)); }, 0);
-      api.start().then(function (r) { if (r.ok || closed) return; if (r.retry) { scheduleRe(); return; } closed = true; if (api.onFail) api.onFail(r.err, true); });
+      api.start().then(function (r) { if (r.ok || closed) return; if (r.retry) { api.lastErr = r.err || ''; scheduleRe(); return; } closed = true; if (api.onFail) api.onFail(r.err, true); });
       return function () { cbs = cbs.filter(function (x) { return x !== cb; }); if (!cbs.length) api.close(); };
     };
+    /* 기다리지 않고 바로 다시 연결해 봐요. 이미 시도 중이면 'busy' */
+    api.retryNow = function () { if (closed || loggedIn) return 'ok'; if (api.status === 'connecting') return 'busy'; tries = 0; scheduleRe(); return 'ok'; };
     api.close = function () { closed = true; clearInterval(hbT); clearTimeout(reT); cleanupPeer(); failPend('닫혔어요.'); };
     function raw(name, args, extra) {   // 선생님 컴퓨터에 바로 보내기. 연결 문제로 실패하면 e.net = true
       return new Promise(function (res, rej) {

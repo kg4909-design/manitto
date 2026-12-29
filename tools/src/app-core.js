@@ -150,7 +150,7 @@ function render(force) {
 
 function netBannerHTML() {
   if (U.offline) return '<div class="warn netbar">📶 <b>인터넷이 끊겼어요.</b> 와이파이를 확인해 주세요. 다시 연결되면 자동으로 이어져요.</div>';
-  if (SES && SES.role === 'student' && SES.store === 'p2p' && U.net && U.net !== 'online') { const n = store && store.pending ? store.pending() : 0; return '<div class="warn netbar">📶 <b>선생님 컴퓨터와 연결하는 중이에요.</b> 연결이 안 돼도 쓸 수 있어요. 지금 쓴 기록은 <b>이 태블릿에 저장</b>돼 있다가 연결되면 자동으로 올라가요.' + (n ? ' <b>(올라가기를 기다리는 기록 ' + n + '개)</b>' : '') + '</div>'; }
+  if (SES && SES.role === 'student' && SES.store === 'p2p' && U.net && U.net !== 'online') { const n = store && store.pending ? store.pending() : 0; return '<div class="warn netbar">📶 <b>선생님 컴퓨터와 연결하는 중이에요.</b> 선생님 컴퓨터가 꺼져 있어도 괜찮아요. 쓴 글은 <b>이 태블릿에 저장</b>되고, 컴퓨터가 켜지면 자동으로 전달돼요.' + (n ? ' <b>(올라가기를 기다리는 기록 ' + n + '개)</b>' : '') + (store && store.lastErr ? '<div class="sub" style="margin-top:4px">마지막 시도: ' + esc(store.lastErr) + '</div>' : '') + '<div style="margin-top:6px"><button class="btn sm" data-act="retryNow">🔄 지금 다시 연결하기</button></div></div>'; }
   if (SES && SES.role === 'teacher' && D && D.cls.net === 'p2p') {
     if (U.hostSt === 'dup') return '<div class="warn netbar">⚠ 이 반이 <b>다른 창(또는 다른 컴퓨터)에서 이미 열려 있어요.</b> 그 창을 닫으면 여기서 자동으로 이어져요. 학생은 지금 이 창에 연결되지 않아요.</div>';
     if (U.hostSt === 'offline') return '<div class="warn netbar">📶 <b>학생 연결을 준비하지 못했어요.</b> 인터넷(와이파이)을 확인해 주세요. 자동으로 다시 시도해요.</div>';

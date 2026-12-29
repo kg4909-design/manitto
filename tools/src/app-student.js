@@ -176,6 +176,7 @@ async function studentAction(a, el) {
   switch (a) {
     case 'sTab': U.stab = el.dataset.t; render(true); break;
     case 'dismissIdle': try { localStorage.setItem(idleKey(me), String(todayStart())); } catch (e) {} render(true); break;
+    case 'retryNow': { const r = store && store.retryNow ? store.retryNow() : 'ok'; toast(r === 'busy' ? '지금 연결을 시도하는 중이에요. 잠깐만 기다려 주세요.' : '다시 연결해 볼게요.', 'good'); break; }
     case 'dismissNudge': try { localStorage.setItem('mn_nd_' + me.id, id); } catch (e) {} render(true); break;
     case 'spin': {
       const box = $('#sRoulette'); box.classList.add('spin');

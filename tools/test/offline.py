@@ -55,6 +55,12 @@ try:
     A.fill('#fTx', '오프라인 소감'); A.click('[data-act=saveFeel]'); time.sleep(.6)
     check('연결 없이 쓰면 보관함에 1개 저장', outn(A) == 1, outn(A))
     check('안내 띠: 태블릿에 저장돼 있다가 올라가요 + 대기 1개', '이 태블릿에 저장' in A.inner_text('#app') and '기록 1개' in A.inner_text('#app'), A.inner_text('#app')[:200])
+    try: A.wait_for_function("document.body.innerText.includes('마지막 시도')", timeout=30000); seen = True
+    except Exception: seen = False
+    check('안내 띠에 마지막 실패 이유(마지막 시도: …)가 보임', seen and '선생님 컴퓨터를 찾지 못했어요' in A.inner_text('.netbar'), A.inner_text('.netbar')[:300] if A.locator('.netbar').count() else 'no netbar')
+    check('안내 띠에 「지금 다시 연결하기」 버튼', A.locator('.netbar [data-act=retryNow]').count() == 1)
+    A.click('.netbar [data-act=retryNow]'); time.sleep(.4)
+    check('누르면 안내 토스트(다시 연결/시도 중)', ('다시 연결해 볼게요' in toast(A)) or ('시도하는 중' in toast(A)), toast(A))
     check('쓴 내용이 화면에 바로 반영(소감 칸에 남음)', A.input_value('#fTx') == '오프라인 소감')
     A.click('[data-act=sTab][data-t=note]'); A.fill('#nTx', '오프라인 쪽지예요'); A.click('[data-act=sendNote]'); time.sleep(.6)
     check('오프라인 쪽지도 보관함에 저장(2개)', outn(A) == 2, outn(A))
