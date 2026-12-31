@@ -155,6 +155,7 @@
         }, function (e) {
           sd.disabled = false;
           if (e && e.err === 'pii') msg('전화번호·메일·인터넷 주소처럼 보이는 글자가 있어요. 지우고 다시 보내 주세요.', 1);
+          else if (e && e.err === 'rude') msg('나쁜 말이나 기분 나쁠 수 있는 말이 있어요. 어떤 점이 아쉬운지 예쁜 말로 다시 써 주세요 😊', 1);
           else if (e && e.err === 'limit') msg('오늘은 많이 보냈어요. 내일 또 보내 주세요 😊', 1);
           else if (e && e.err === 'short') msg('조금만 더 자세히 써 주세요.', 1);
           else { var q = outbox(); q.push({ game: game, ver: ver || '', kind: kind, text: tx.value, did: did() }); ls('bwj-out', JSON.stringify(q.slice(-5))); kind = ''; body.innerHTML = '<div class="ok">📥 지금은 서버에 연결이 안 돼요.<br><small>쓴 내용은 이 기기에 저장해 뒀어요. 연결되면 자동으로 보낼게요! (저장된 글 ' + Math.min(q.length, 5) + '개)</small></div><div class="row"><button type="button" class="b s" id="bwjMore">닫기</button></div>'; body.querySelector('#bwjMore').onclick = close; }
